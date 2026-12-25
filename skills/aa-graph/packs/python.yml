@@ -3,7 +3,7 @@
 # Same format as typescript.yml (see there for the meaning of `metadata`).
 # - Classes: `class X(Enum)` is an enum (its members are constants), `class X(Protocol)` an interface.
 # - Fields are class-level attributes (annotated or assigned, dataclass fields included). Attributes
-#   only assigned through `self.x = ...` inside methods are not recorded (they would nest in the method).
+#   assigned through `self.x = ...` inside methods are fields of the class too (aag-py-self-attribute).
 # - Module-level assignments: UPPER_CASE names are constants, the others variables; `x = lambda ...`
 #   is a function; `type X = ...` and `X: TypeAlias = ...` are types.
 # - Imports: `import a.b` (form module, local name a.b), `import a.b as c`, `from m import x [as y]`,
@@ -66,6 +66,16 @@ rule:
   kind: assignment
   has: { field: left, kind: identifier, pattern: $NAME }
   inside: { kind: expression_statement, inside: { kind: block, inside: { kind: class_definition } } }
+---
+id: aag-py-self-attribute
+language: Python
+# `self.x = ...` in a method declares an instance field of the class (form self: graph.jq moves it
+# from the method to the class; the first assignment wins, later ones are the same field).
+metadata: { aa: def, kind: field, form: self }
+rule:
+  kind: assignment
+  has: { field: left, kind: attribute, all: [ { has: { field: object, regex: '^self$' } }, { has: { field: attribute, pattern: $NAME } } ] }
+  inside: { kind: function_definition, stopBy: end, inside: { kind: block, inside: { kind: class_definition } } }
 ---
 id: aag-py-enum-member
 language: Python

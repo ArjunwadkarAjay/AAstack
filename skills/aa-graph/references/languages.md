@@ -20,17 +20,17 @@ confidence filter) where precision matters.
 | C# | `packs/csharp.yml` | 27 | 56 checks | 0 |
 | CSS | `packs/css.yml` | 2 | no fixture | 0 |
 | Dart | `packs/dart.yml` | 26 | 55 checks | 1 |
-| Elixir | `packs/elixir.yml` | 8 | 32 checks | 2 |
+| Elixir | `packs/elixir.yml` | 8 | 33 checks | 1 |
 | Go | `packs/go.yml` | 19 | 61 checks | 0 |
 | Haskell | `packs/haskell.yml` | 15 | 32 checks | 1 |
 | HCL (Terraform) | `packs/hcl.yml` | 7 | 21 checks | 0 |
 | HTML | `packs/html.yml` | 2 | 21 checks | 1 |
-| Java | `packs/java.yml` | 24 | 56 checks | 1 |
+| Java | `packs/java.yml` | 24 | 57 checks | 1 |
 | Kotlin | `packs/kotlin.yml` | 20 | 62 checks | 0 |
-| Lua | `packs/lua.yml` | 10 | 27 checks | 1 |
+| Lua | `packs/lua.yml` | 10 | 28 checks | 1 |
 | Nix | `packs/nix.yml` | 5 | no fixture | 0 |
 | PHP | `packs/php.yml` | 24 | 51 checks | 2 |
-| Python | `packs/python.yml` | 22 | 64 checks | 2 |
+| Python | `packs/python.yml` | 23 | 66 checks | 1 |
 | Ruby | `packs/ruby.yml` | 16 | 46 checks | 1 |
 | Rust | `packs/rust.yml` | 31 | 56 checks | 0 |
 | Scala | `packs/scala.yml` | 21 | 57 checks | 2 |
@@ -105,7 +105,6 @@ module attributes -> constant, alias/import/require/use -> import by module name
 
 **Known gaps**
 
-- calls to functions brought in by `import M` (with_tax) and alias-qualified calls resolve by unique name, not through the import: module members are not top-level names of their file.
 - defstruct fields are not nodes (keyword names carry a trailing colon).
 
 ### Go
@@ -226,7 +225,6 @@ is a function; `type X = ...` and `X: TypeAlias = ...` are types.
 
 **Known gaps**
 
-- attributes assigned only via self.x in methods are not fields
 - calls to a nested function from its enclosing function are not resolved (generic resolve_ref)
 
 ### Ruby

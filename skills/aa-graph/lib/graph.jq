@@ -147,7 +147,9 @@ def is_exported:
    | map(sort_by([.l, -.e, (.k | kind_rank)])
      | reduce .[] as $d ({stack: [], out: []};
          .stack |= map(select(.l <= $d.l and .e >= $d.e and (.l != $d.l or .c != $d.c)))
-         | (.stack[-1] // null) as $p
+         # `self.x = ...` (form self): the field belongs to the innermost class, not to the method
+         | (if ($d.form // "") == "self" then ([.stack[] | select(.k | IN(classlike_kinds[]))] | .[-1] // null)
+            else (.stack[-1] // null) end) as $p
          | (if $p == null and ($d.rv // null) != null and ($d.k | IN("function","method")) then
               {parentQ: $d.rv, parentKind: "classlike", q: ($d.rv + "." + $d.n), k: "method", recvParent: true}
             elif $p == null then {parentQ: null, parentKind: null, q: $d.n, k: $d.k}
@@ -198,6 +200,9 @@ def is_exported:
 | ($symNodes | group_by(.name) | map({key: .[0].name, value: map(.id)}) | from_entries) as $byName
 | ($symNodes | map(select(.parent | contains("::") | not)) | group_by(.path) | map({key: .[0].path, value: (map({key: .name, value: .id}) | from_entries)}) | from_entries) as $topByFile
 | ($symNodes | group_by(.parent) | map({key: .[0].parent, value: (map({key: .name, value: .id}) | from_entries)}) | from_entries) as $membersOf
+# file -> member name -> ids of members one level inside any top-level type or module of that file
+| ($symNodes | map(select((.parent | split("::") | length) == 2)) | group_by(.path)
+   | map({key: .[0].path, value: (group_by(.name) | map({key: .[0].name, value: map(.id)}) | from_entries)}) | from_entries) as $membersByFile
 | ($symNodes | map(select(.parent | contains("::") | not)) | group_by(.path | dirname) | map({key: (.[0].path | dirname), value: (group_by(.name) | map({key: .[0].name, value: map(.id)}) | from_entries)}) | from_entries) as $topByDir
 
 # Innermost symbol of a file containing a line.
@@ -483,7 +488,12 @@ def resolve_import($imp):
 # ---------------------------------------------------------------- reference resolution
 | def lookup_in_target($t; $name):
     if $t == null then []
-    elif $fileset[$t] then [($topByFile[$t] // {})[$name] // empty]
+    elif $fileset[$t] then
+      [($topByFile[$t] // {})[$name] // empty] as $top
+      # Not a top-level name: a member of the file's single module table or class
+      # (Lua `local M = {}`, Elixir defmodule, Java `import static a.b.C.m`).
+      | if ($top | length) > 0 then $top
+        else (($membersByFile[$t] // {})[$name] // []) | if length == 1 then . else [] end end
     else [($topByDir[$t] // {})[$name] // [] | .[]] end;
 
 def resolve_ref($r):
@@ -525,23 +535,31 @@ def resolve_ref($r):
               end
           end
       else
-        ([($topByFile[$f] // {})[$name] // empty]) as $local
+        # a function nested in the caller (Python inner def, JS closure) shadows file-level names
+        ([($membersOf[enclosing($f; $r.l; $r.c // 0)] // {})[$name] // empty]
+         | map(select($byId[.].kind | IN("function","method")))) as $nested
+        | ([($topByFile[$f] // {})[$name] // empty]) as $local
         | (if $cls then [($membersOf[$cls] // {})[$name] // empty] else [] end
            # `new Money(..)` inside Money means the class, not its own constructor member
            | if $r.r == "instantiates" then map(select($byId[.].kind | IN(classlike_kinds[]))) else . end) as $own
         | ($it[$name] // null) as $imp
         | if ($own | length) > 0 and ($r.lang | IN("Java","CSharp","Kotlin","Scala","Swift","Cpp","Ruby","Dart","Elixir","Solidity")) then {to: $own, conf: "local"}
+          elif ($nested | length) > 0 then {to: $nested, conf: "local"}
           elif ($local | length) > 0 then {to: $local, conf: "local"}
           elif $imp and $imp.ext then {ext: $imp.ext, conf: "external"}
           elif $imp and $imp.to then
             (lookup_in_target($imp.to; ($imp.name // $name))) as $c
             | if ($c | length) > 0 then {to: $c, conf: "import"} else {} end
           else
-            ([($importedFiles[$f] // [])[] as $g | ($topByFile[$g] // {})[$name] // empty]) as $inc
+            ([($importedFiles[$f] // [])[] as $g | ($topByFile[$g] // {})[$name] // empty]
+             # Elixir `import M`: the functions of the imported module are callable unqualified
+             | if length == 0 and $r.lang == "Elixir"
+               then [($importedFiles[$f] // [])[] as $g | ($membersByFile[$g] // {})[$name] // [] | .[]] | if length == 1 then . else [] end
+               else . end) as $inc
             | ([($topByDir[$f | dirname] // {})[$name] // [] | .[]]) as $pkg
             | (($byName[$name] // []) | map(select($byId[.].parent | contains("::") | not))) as $glob
             | if ($inc | length) > 0 then {to: $inc, conf: "import"}
-              elif ($pkg | length) > 0 and ($r.lang | IN("Go","Java","Kotlin","Scala","CSharp","Swift","Dart","C","Cpp","Rust","Elixir")) then {to: $pkg, conf: "scoped"}
+              elif ($pkg | length) > 0 and ($r.lang | IN("Go","Java","Kotlin","Scala","CSharp","Swift","Dart","C","Cpp","Rust","Elixir","Php")) then {to: $pkg, conf: "scoped"}
               elif ($glob | length) == 1 then {to: $glob, conf: "unique"}
               elif ($glob | length) > 1 and ($glob | length) <= 3 then {to: $glob, conf: "ambiguous"}
               else {} end

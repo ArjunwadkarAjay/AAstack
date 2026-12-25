@@ -28,8 +28,7 @@ node app/cli.py::Command.run             method
 node app/cli.py::main.banner             function
 nonode shop/pricing.py::quote.sub        # locals are not nodes
 nonode shop/pricing.py::sub
-# KNOWN GAP: attributes assigned only via self.x in methods are not fields
-# node shop/cart.py::Cart.lines field
+node shop/cart.py::Cart.lines field        # self.lines = [] in __init__
 
 # visibility and docs
 field shop/money.py::round_cents exported true
@@ -73,7 +72,7 @@ edge calls app/cli.py::QuoteCommand.run shop/pricing.py::demo import
 edge calls app/cli.py::QuoteCommand.run shop/money.py::format_cents import
 edge instantiates app/cli.py::main app/cli.py::QuoteCommand local
 # KNOWN GAP: calls to a nested function from its enclosing function are not resolved (generic resolve_ref)
-# edge calls app/cli.py::main app/cli.py::main.banner
+edge calls app/cli.py::main app/cli.py::main.banner
 
 # inheritance
 edge extends shop/cart.py::Cart shop/cart.py::Base local

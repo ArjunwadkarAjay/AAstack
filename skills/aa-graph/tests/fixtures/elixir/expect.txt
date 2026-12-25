@@ -31,7 +31,6 @@ edge calls lib/shop/pricing.ex::Shop.Pricing.price lib/shop/pricing.ex::Shop.Pri
 edge calls lib/shop/cart.ex::Shop.Cart.add lib/shop/pricing.ex::Shop.Pricing.price unique
 edge calls lib/shop.ex::Shop.checkout lib/shop/cart.ex::Shop.Cart.total unique
 noedge calls lib/shop/pricing.ex::Shop.Pricing.price lib/shop/pricing.ex::Shop.Pricing.price  # def head is not a call
-# KNOWN GAP: calls to functions brought in by `import M` (with_tax) and alias-qualified calls resolve
-# by unique name, not through the import: module members are not top-level names of their file.
-# edge calls lib/shop.ex::Shop.checkout lib/shop/pricing.ex::Shop.Pricing.with_tax import
+# `import M` makes the module's functions callable unqualified
+edge calls lib/shop.ex::Shop.checkout lib/shop/pricing.ex::Shop.Pricing.with_tax import
 # KNOWN GAP: defstruct fields are not nodes (keyword names carry a trailing colon).

@@ -42,6 +42,15 @@ expect_json() {
 
 bash "$S/graph-build.sh" "$HERE/fixtures/typescript" --out "$tmp/g.json" --quiet >/dev/null
 q() { bash "$S/graph-query.sh" --graph "$tmp/g.json" "$@"; }
+
+# ------------------------------------------------------------------ graph-build: minified files
+mkdir -p "$tmp/mini"
+printf 'export function kept() { return 1; }\n' > "$tmp/mini/app.js"
+awk 'BEGIN { s = "export function dropped() { return 2; }"; while (length(s) < 300) s = s " var x=1;"; print s }' > "$tmp/mini/bundle.min.js"
+expect "a file with a too long line is listed but not scanned" 0 "not scanning 1 minified" "bundle.min.js" -- \
+  env AASTACK_GRAPH_MAX_LINE=200 bash "$S/graph-build.sh" "$tmp/mini" --out "$tmp/mini.json"
+expect_json "its file node stays, its symbols do not" \
+  '([.nodes[] | select(.kind == "file") | .id] | index("bundle.min.js") != null) and ([.nodes[] | .name] | index("kept") != null and index("dropped") == null)' -- cat "$tmp/mini.json"
 c() { bash "$S/graph-check.sh" "$@"; }
 
 # ------------------------------------------------------------------ graph-query: find / node

@@ -10,9 +10,12 @@
 # plus "ext:<ecosystem>/<package>" for third-party modules and "std:<lang>/<module>" for standard ones.
 
 # ---------------------------------------------------------------- path helpers
-def dirname: if test("/") then sub("/[^/]*$"; "") else "." end;
-def basename: sub("^.*/"; "");
-def noext: sub("\\.[^./]+$"; "");
+# Plain string operations, not regex: these run for every reference, and sub/test are slow in jq.
+def dirname: if index("/") then split("/") | .[:-1] | join("/") else "." end;
+def basename: split("/")[-1] // "";
+def noext: split("/") as $s | ($s[-1] | rindex(".")) as $i
+    | if $i == null or $i == ($s[-1] | length) - 1 then . else $s[:-1] + [$s[-1][:$i]] | join("/") end;
+def upper_initial: .[0:1] | . >= "A" and . <= "Z";
 def joinp($a; $b): if $a == "." or $a == "" then $b elif $b == "" then $a else $a + "/" + $b end;
 def normpath:
   split("/")
@@ -75,16 +78,15 @@ def unwrap: if type == "array" and length == 1 and (.[0] | type) == "array" then
 | (.) as $facts
 
 # Suffix index: "a/b/c" (path without extension, every suffix) -> [files]; same for directories.
-| (reduce $files[] as $f ({};
-     ($f.p | noext | split("/")) as $seg
-     | reduce range(0; $seg | length) as $i (.; .[$seg[$i:] | join("/")] += [$f.p]))) as $sfx
-| (reduce $dirs[] as $d ({};
-     ($d | split("/")) as $seg
-     | reduce range(0; $seg | length) as $i (.; .[$seg[$i:] | join("/")] += [$d]))) as $dsfx
+# Built with one group_by: `.[k] += [x]` in a reduce copies the array each time, which is quadratic
+# for a suffix that thousands of files share (`__init__`, `index`, `mod`).
+| def suffix_index(items; key):
+    [items as $x | ($x | key | split("/")) as $seg | range(0; $seg | length) as $i | [($seg[$i:] | join("/")), $x]]
+    | group_by(.[0]) | map({key: .[0][0], value: map(.[1])}) | from_entries;
+suffix_index($files[].p; noext) as $sfx
+| suffix_index($dirs[]; .) as $dsfx
 # Full-name suffix index (with extension) for C/C++ includes.
-| (reduce $files[] as $f ({};
-     ($f.p | split("/")) as $seg
-     | reduce range(0; $seg | length) as $i (.; .[$seg[$i:] | join("/")] += [$f.p]))) as $fsfx
+| suffix_index($files[].p; .) as $fsfx
 
 # Choose the candidate sharing the longest directory prefix with $from.
 | def closest($from; $cands):
@@ -131,7 +133,7 @@ def is_exported:
         (if .parentQ == null then ($exportset[.f + "|" + .n] // false) or ($s | test("^export\\b"))
          else ($s | test("^(private|protected)\\b|^#") | not) end)
       elif .lang == "Python" then ((.n | startswith("_") | not) or (.n | test("^__.+__$")))
-      elif .lang == "Go" then (.n | test("^[A-Z]"))
+      elif .lang == "Go" then (.n | upper_initial)
       elif .lang == "Rust" then (($s | test("^pub\\b")) or ((.parentKind // "") == "trait"))
       elif .lang == "CSharp" then (($s | test("\\bpublic\\b")) or ((.parentKind // "") == "interface"))
       elif .lang == "Ruby" then ($s | test("^(private|protected|private_class_method)\\b") | not) and ($sec // "public") == "public"
@@ -217,6 +219,14 @@ def is_exported:
 | ($symNodes | map(select((.parent | split("::") | length) == 2)) | group_by(.path)
    | map({key: .[0].path, value: (group_by(.name) | map({key: .[0].name, value: map(.id)}) | from_entries)}) | from_entries) as $membersByFile
 | ($symNodes | map(select(.parent | contains("::") | not)) | group_by(.path | dirname) | map({key: (.[0].path | dirname), value: (group_by(.name) | map({key: .[0].name, value: map(.id)}) | from_entries)}) | from_entries) as $topByDir
+# By-name indexes the resolver would otherwise filter per reference (a common name such as
+# `forward` or `__init__` has thousands of definitions in a large repo). $ord keeps symbol order.
+| ($symNodes | to_entries | map({key: .value.id, value: .key}) | from_entries) as $ord
+| ($symNodes | map(select(.parent | contains("::") | not)) | group_by(.name) | map({key: .[0].name, value: map(.id)}) | from_entries) as $topByName
+| ($symNodes | map(select((.kind == "method" or .kind == "function") and (.parent | contains("::"))))) as $nestedFns
+| ($nestedFns | group_by(.name) | map({key: .[0].name, value: map(.id)}) | from_entries) as $nestedFnByName
+| ($nestedFns | group_by(.path) | map({key: .[0].path, value: (group_by(.name) | map({key: .[0].name, value: map(.id)}) | from_entries)}) | from_entries) as $nestedFnByPath
+| ($nestedFns | group_by(.path | dirname) | map({key: (.[0].path | dirname), value: (group_by(.name) | map({key: .[0].name, value: map(.id)}) | from_entries)}) | from_entries) as $nestedFnByDir
 
 # Innermost symbol of a file containing a line.
 # Sorted by start (line, column) descending, so the first span containing a position is the innermost.
@@ -229,15 +239,17 @@ def is_exported:
 def enclosing($f; $l; $c):
     first(($spans[$f] // [])[] | select(contains_pos($l; $c)) | .id) // $f;
 def enclosing($f; $l): enclosing($f; $l; 1000000);
-def enclosing_class($f; $l; $c):
-    first(($spans[$f] // [])[] | select(contains_pos($l; $c) and (.kind | IN(classlike_kinds[]))) | .id)
-    # Methods attached to their type from outside it (Rust impl, Swift extension, Lua `function T:m`,
-    # Go receivers, C++ `T::m`): no class span encloses them, but the method's parent is the type.
-    // (enclosing($f; $l; $c) as $e | ($byId[$e].parent // "") as $p
+# The type a method attached from outside belongs to (see enclosing_class), given its innermost symbol $e.
+def class_fallback($e): ( ($byId[$e].parent // "") as $p
         | if (($byId[$p].kind // "") | IN(classlike_kinds[]) or . == "type") then $p
           # implicit types (Lua tables, Go receivers) are not in $byId yet: a method's symbol parent is its type
           elif ($byId[$e].kind // "") == "method" and ($p | contains("::")) then $p
           else null end);
+def enclosing_class($f; $l; $c):
+    first(($spans[$f] // [])[] | select(contains_pos($l; $c) and (.kind | IN(classlike_kinds[]))) | .id)
+    # Methods attached to their type from outside it (Rust impl, Swift extension, Lua `function T:m`,
+    # Go receivers, C++ `T::m`): no class span encloses them, but the method's parent is the type.
+    // class_fallback(enclosing($f; $l; $c));
 def enclosing_class($f; $l): enclosing_class($f; $l; 1000000);
 # Elixir: the innermost defmodule holds the functions a bare call can reach.
 def enclosing_module($f; $l):
@@ -516,25 +528,31 @@ def resolve_import($imp):
 ($facts | map(select(.t == "base" and (.n // "") != "")
    | (enclosing_class(.f; .l) // (if (.rv // null) then ($classByName[.rv] // [] | .[0]) else null end)) as $from
    | select($from != null)
-   | {from: $from, to: ($classByName[.n | split(".")[-1] | split("::")[-1] | sub("<.*$"; "")] // [])})
+   | {from: $from, to: ($classByName[.n | split(".")[-1] | split("::")[-1] | split("<")[0]] // [])})
    | group_by(.from) | map({key: .[0].from, value: (map(.to[]) | unique)}) | from_entries) as $basesOf
 # A member inherited from a base, one or two levels up (mixins, superclasses, an extension's type).
 | def inherited($cls; $name):
     [($basesOf[$cls] // [])[] as $b
      | (($membersOf[$b] // {})[$name] // (($basesOf[$b] // [])[] as $bb | ($membersOf[$bb] // {})[$name]) // empty)]
     | unique;
-def resolve_ref($r):
+# What a file can see when guessing a method by name: itself, the files and package directories it
+# imports, and their directories.
+($facts | map(select(.t == "ref" and .rv != null) | .f) | unique
+   | map(. as $f | ([$f] + ($importedTargets[$f] // [])) as $vis | {key: $f, value: ($vis + ($vis | map(dirname)) | unique)})
+   | from_entries) as $visibleOf
+| def resolve_ref($r):
     $r.f as $f | ($r.n // "") as $name | ($r.rv // null) as $rv
     | ($importTable[$f] // {}) as $it
-    | (enclosing_class($f; $r.l) // (if $r.lang == "Elixir" then enclosing_module($f; $r.l) else null end)) as $cls
+    | ((if $r._encL then ($r._cls // class_fallback($r._encL)) else enclosing_class($f; $r.l) end)
+       // (if $r.lang == "Elixir" then enclosing_module($f; $r.l) else null end)) as $cls
     | if $name == "" then {}
-      elif $rv != null and ($rv | test("^(this|self|cls|super|@|\\$this|Self|static|parent)$")) then
+      elif $rv != null and ($rv | IN("this","self","cls","super","@","$this","Self","static","parent")) then
         (if $cls then [($membersOf[$cls] // {})[$name] // empty] else [] end) as $c
         | if ($c | length) > 0 then {to: $c, conf: "local"}
           elif $cls and (inherited($cls; $name) | length) == 1 then {to: inherited($cls; $name), conf: "scoped"}
           else {} end
       elif $rv != null then
-        ($rv | split(".")[0] | sub("^\\$"; "")) as $root
+        ($rv | split(".")[0] | ltrimstr("$")) as $root
         | ($it[$rv] // $it[$root] // null) as $imp
         | if $imp and $imp.ext then {ext: $imp.ext, conf: "external"}
           elif $imp and $imp.to and ($imp.ns // false) then
@@ -548,16 +566,20 @@ def resolve_ref($r):
             (($classByName[$rv] // []) | map(($membersOf[.] // {})[$name] // empty)) as $static
             | if ($static | length) == 1 then {to: $static, conf: "unique"}
               # An unknown capitalised receiver (Math.max, String::new) is a library type: no guess.
-              elif ($root | test("^[A-Z]")) and ($typeNames[$root] | not) then {}
+              elif ($root | upper_initial) and ($typeNames[$root] | not) then {}
               else
                 # Guess by method name only among what the caller can see: its file, the files and
                 # package directories it imports, and their directories. So `.trim()` on a string
                 # never binds to an unrelated trim() elsewhere in the repo.
-                ([$f] + ($importedTargets[$f] // [])) as $vis
-                | ($vis + ($vis | map(dirname)) | map({key: ., value: true}) | from_entries) as $visible
-                | (($byName[$name] // []) | map(select($byId[.].kind == "method" or $byId[.].kind == "function"))
-                 | map(select($byId[.].parent | contains("::")))
-                 | map(select(($byId[.].path) as $p | $visible[$p] or $visible[$p | dirname]))) as $m
+                ($visibleOf[$f] // [$f, ($f | dirname)]) as $vlist
+                | ($nestedFnByName[$name] // []) as $cands
+                | (if ($cands | length) <= ($vlist | length) then
+                     ($vlist | map({key: ., value: true}) | from_entries) as $visible
+                     | $cands | map(select(($byId[.].path) as $p | $visible[$p] or $visible[$p | dirname]))
+                   else
+                     [$vlist[] as $x | (($nestedFnByPath[$x] // {})[$name] // [])[], (($nestedFnByDir[$x] // {})[$name] // [])[]]
+                     | unique | sort_by($ord[.])
+                   end) as $m
                 | if ($m | length) == 1 then {to: $m, conf: "unique"}
                   elif ($m | length) > 1 and ($m | length) <= 3 then {to: $m, conf: "ambiguous"}
                   else {} end
@@ -565,7 +587,7 @@ def resolve_ref($r):
           end
       else
         # a function nested in the caller (Python inner def, JS closure) shadows file-level names
-        ([($membersOf[enclosing($f; $r.l; $r.c // 0)] // {})[$name] // empty]
+        ([($membersOf[$r._enc // enclosing($f; $r.l; $r.c // 0)] // {})[$name] // empty]
          | map(select($byId[.].kind | IN("function","method")))) as $nested
         | ([($topByFile[$f] // {})[$name] // empty]) as $local
         | (if $cls then [($membersOf[$cls] // {})[$name] // empty] else [] end
@@ -590,7 +612,7 @@ def resolve_ref($r):
                then [($importedFiles[$f] // [])[] as $g | ($membersByFile[$g] // {})[$name] // [] | .[]] | if length == 1 then . else [] end
                else . end) as $inc
             | ([($topByDir[$f | dirname] // {})[$name] // [] | .[]]) as $pkg
-            | (($byName[$name] // []) | map(select($byId[.].parent | contains("::") | not))) as $glob
+            | ($topByName[$name] // []) as $glob
             | if ($inc | length) > 0 then {to: $inc, conf: "import"}
               elif ($pkg | length) > 0 and ($r.lang | IN("Go","Java","Kotlin","Scala","CSharp","Swift","Dart","C","Cpp","Rust","Elixir","Php")) then {to: $pkg, conf: "scoped"}
               elif ($glob | length) == 1 then {to: $glob, conf: "unique"}
@@ -599,13 +621,34 @@ def resolve_ref($r):
           end
       end;
 
-($facts | map(select(.t == "ref"))) as $refs
+($facts | map(select(.t == "ref"))) as $refs0
+# Innermost symbol (_enc at the reference, _encL anywhere on its line) and innermost class (_cls) of
+# every reference, in one sweep per file over its spans and references sorted by position: a stack
+# of the open spans gives the same answer as enclosing() and enclosing_class(), whose linear scan
+# per reference is quadratic in a large file.
+| def pop_ended($l): until(length == 0 or .[-1].endLine >= $l; .[:-1]);
+($refs0 | to_entries | group_by(.value.f) | map(
+    .[0].value.f as $f
+    | ((($spans[$f] // []) | to_entries | map({k: [.value.line, .value.col, 0, -.key], s: .value}))
+       + map(.key as $i | .value as $r
+             | {k: [$r.l, ($r.c // 0), 1, 0], i: $i, m: "c"}, {k: [$r.l, 1000000, 1, 0], i: $i, m: "L"})
+      | sort_by(.k))
+    | foreach .[] as $ev ([];
+        if $ev.s then pop_ended($ev.s.line) + [$ev.s] else pop_ended($ev.k[0]) end;
+        if $ev.s then empty
+        else $ev.k[0] as $l
+          | {i: $ev.i, m: $ev.m, e: (.[-1].id // $f),
+             cls: (if $ev.m == "L" then first(.[range(length - 1; -1; -1)] | select(.endLine >= $l and (.kind | IN(classlike_kinds[]))) | .id) // null
+                   else null end)}
+        end))
+   | sort_by([.i, .m])) as $encRes
+| ($refs0 | to_entries | map(.value + {_encL: $encRes[2 * .key].e, _cls: $encRes[2 * .key].cls, _enc: $encRes[2 * .key + 1].e})) as $refs
 # A bare identifier (form bare: Scala `size` without parentheses) is a call only when it names a
 # method of the enclosing class; anything else (a local, a parameter, a field) is dropped quietly.
 | ($refs | map(. as $r | {r: $r, res: (resolve_ref($r)
      | if ($r.form // "") != "bare" then .
        elif .to and (.conf | IN("local","scoped")) and all(.to[]; $byId[.].kind | IN("method","function")) then .
-       else {bare: true} end), from: enclosing($r.f; $r.l; $r.c // 0)})) as $resolved
+       else {bare: true} end), from: $r._enc})) as $resolved
 | ($resolved | map(. as $x | $x.r as $r | $x.res as $res | $x.from as $from
     | if $res.to then $res.to[] as $to
         | select($to != $from)
@@ -621,7 +664,7 @@ def resolve_ref($r):
 | ($bases | map(. as $b
     | (enclosing_class($b.f; $b.l) // (if ($b.rv // null) then ($classByName[$b.rv] // [] | .[0]) else null end)) as $from
     | select($from != null)
-    | ($b.n | split(".")[-1] | split("::")[-1] | sub("<.*$"; "")) as $name
+    | ($b.n | split(".")[-1] | split("::")[-1] | split("<")[0]) as $name
     | ($importTable[$b.f] // {})[$name] as $imp
     | ([($topByFile[$b.f] // {})[$name] // empty] | map(select($byId[.].kind | IN(classlike_kinds[]) or . == "module"))) as $local
     | (if $imp and $imp.to then lookup_in_target($imp.to; ($imp.name // $name)) else [] end) as $viaImp

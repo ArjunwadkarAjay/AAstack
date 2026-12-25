@@ -7,6 +7,8 @@
 #   --langs LIST     only these ast-grep languages, comma separated (default: all found)
 #   --keep-facts     also write facts.jsonl next to the output (debugging rules)
 #   --quiet          no progress output
+#   AASTACK_GRAPH_MAX_LINE=N  files with a line longer than N characters (minified bundles, generated
+#                    data) are listed as files but not scanned (default 20000)
 #
 # What it records: repo, packages (manifests), directories, files, classes / interfaces /
 # structs / enums / traits / types, functions, methods, fields, module variables and constants,
@@ -89,6 +91,21 @@ fi
 cut -f2 "$tmp/src.tsv" | grep -v '^$' > "$tmp/src.txt" || true
 nsrc=$(wc -l < "$tmp/src.txt" | tr -d ' ')
 log "$(wc -l < "$tmp/all.txt" | tr -d ' ') files, $nsrc source files"
+
+# Minified or generated files (a bundle is one line of megabytes) are listed but not scanned:
+# ast-grep's JSON repeats the whole source line in every match, so one such file can take more
+# memory than the machine has, and there is nothing in it to navigate.
+maxline=${AASTACK_GRAPH_MAX_LINE:-20000}
+if ((nsrc > 0)); then
+  (cd "$root" && tr '\n' '\0' < "$tmp/src.txt" | xargs -0 awk -v max="$maxline" 'length($0) > max { print FILENAME; nextfile }' 2>/dev/null) \
+    | LC_ALL=C sort -u > "$tmp/minified.txt" || true
+  if [[ -s "$tmp/minified.txt" ]]; then
+    awk 'NR == FNR { skip[$0] = 1; next } !skip[$0]' "$tmp/minified.txt" "$tmp/src.txt" > "$tmp/src.keep" && mv "$tmp/src.keep" "$tmp/src.txt"
+    awk -F'\t' 'NR == FNR { skip[$0] = 1; next } !skip[$2]' "$tmp/minified.txt" "$tmp/src.tsv" > "$tmp/src.keep" && mv "$tmp/src.keep" "$tmp/src.tsv"
+    nsrc=$(wc -l < "$tmp/src.txt" | tr -d ' ')
+    log "not scanning $(wc -l < "$tmp/minified.txt" | tr -d ' ') minified or generated file(s) with a line over $maxline characters: $(head -n 3 "$tmp/minified.txt" | tr '\n' ' ')"
+  fi
+fi
 
 # Line counts of source files (awk over batches; empty files have no count).
 : > "$tmp/loc.tsv"

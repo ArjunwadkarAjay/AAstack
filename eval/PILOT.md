@@ -33,7 +33,12 @@ a prebuilt code graph) change the share of issues resolved, and what does it cos
   with the network off. Tasks that fail with their own fix (broken image, flaky or network-bound
   tests) can only add noise, so they are dropped, and every drop is recorded in
   `pilot-50.jsonl.validation.json`. The kept ids are committed in
-  [`pilots/pilot-1/ids.txt`](pilots/pilot-1/ids.txt).
+  [`pilots/pilot-1/ids.txt`](pilots/pilot-1/ids.txt), and the validation record in
+  [`pilots/pilot-1/validation.json`](pilots/pilot-1/validation.json).
+- **Drawn sample:** 56 candidates checked to keep 50, from 47 repositories, created 2026-01-03 to
+  2026-05-07. Six were dropped. Five fail some of their own PASS_TO_PASS tests with the network off
+  (for example `ncar__geocat-comp-811` downloads data while collecting tests). One prints no pytest
+  summary at all.
 
 ## Arms
 

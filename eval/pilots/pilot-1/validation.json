@@ -1,0 +1,93 @@
+{
+  "seed": 1,
+  "after": null,
+  "network": "none",
+  "wanted": 50,
+  "candidates": 215,
+  "checked": 56,
+  "kept": 50,
+  "dropped": [
+    {
+      "instance_id": "destine-climate-dt__aqua-2768",
+      "gold": "unresolved",
+      "detail": "f2p 4/4, p2p 12/13"
+    },
+    {
+      "instance_id": "ncar__geocat-comp-811",
+      "gold": "unresolved",
+      "detail": "f2p 0/4, p2p 0/168"
+    },
+    {
+      "instance_id": "azure-samples__azure-search-openai-demo-3025",
+      "gold": "error",
+      "detail": "no pytest summary in the log (rc 0)"
+    },
+    {
+      "instance_id": "ardupilot__methodicconfigurator-1201",
+      "gold": "unresolved",
+      "detail": "f2p 1/1, p2p 240/242"
+    },
+    {
+      "instance_id": "nolar__kopf-1225",
+      "gold": "unresolved",
+      "detail": "f2p 4/4, p2p 130/131"
+    },
+    {
+      "instance_id": "olofk__fusesoc-776_interface",
+      "gold": "unresolved",
+      "detail": "f2p 1/1, p2p 13/14"
+    }
+  ],
+  "kept_ids": [
+    "litestar-org__advanced-alchemy-673_interface",
+    "vprusso__toqito-1538",
+    "astronomy-commons__hats-648",
+    "tox-dev__sphinx-autodoc-typehints-607",
+    "psd-tools__psd-tools-551",
+    "pyjanitor-devs__pyjanitor-1593",
+    "narwhals-dev__narwhals-3478",
+    "joke2k__django-environ-592",
+    "jmcgeheeiv__pyfakefs-1286",
+    "tox-dev__tox-3931",
+    "huggingface__transformers-44080",
+    "pycqa__isort-2491",
+    "careamics__careamics-688",
+    "line__line-bot-sdk-python-981_interface",
+    "deltares__hydrolib-core-1049_interface",
+    "google__flax-5171",
+    "graphistry__pygraphistry-1107_interface",
+    "alibaba__opensandbox-426",
+    "opsmill__infrahub-8423",
+    "docling-project__docling-2983",
+    "sqlfluff__sqlfluff-7615",
+    "tobymao__sqlglot-7479",
+    "sissbruecker__linkding-1291",
+    "tox-dev__tox-3666",
+    "getmoto__moto-9903",
+    "scrapy__scrapy-7351_interface",
+    "ultraplot__ultraplot-696",
+    "meltano__meltano-9929",
+    "pypsa__pypsa-1653",
+    "keras-team__keras-22138",
+    "huggingface__trl-5135",
+    "agentscope-ai__qwenpaw-3278",
+    "delgan__loguru-1425",
+    "psd-tools__psd-tools-593",
+    "linkml__linkml-3098",
+    "pennylaneai__pennylane-9298",
+    "vyperlang__vyper-4801",
+    "omni-us__jsonargparse-839",
+    "pandas-dev__pandas-64796",
+    "tobymao__sqlglot-7187",
+    "pytorch__ignite-3532_interface",
+    "stravalib__stravalib-709_interface",
+    "milvus-io__pymilvus-3273",
+    "newton-physics__newton-1582",
+    "chaoss__augur-3512",
+    "youssofal__mtplx-21",
+    "joshuadavidthomas__django-bird-239",
+    "cpp-linter__cpp-linter-hooks-206_interface",
+    "harumiweb__exstruct-113",
+    "yt-project__unyt-628"
+  ]
+}

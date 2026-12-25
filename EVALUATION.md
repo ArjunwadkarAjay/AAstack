@@ -19,6 +19,13 @@ to pay for the runs.
 > **Pilot 1 is pre-registered in [eval/PILOT.md](eval/PILOT.md):** 50 SWE-rebench tasks from
 > January–May 2026, each checked to pass with its own gold patch in its image, scored offline by
 > `eval/bin/score-images.sh`. It has not been run yet.
+>
+> **First Phase 0 result (no model, $0):** graph-boosted localization on all 215 SWE-rebench tasks
+> from 2026 (`eval/aspects/localization.sh`). 86.6% of the lines the gold patches change lie inside a
+> graph symbol. Adding graph neighbours to a BM25 file ranking moves file acc@10 from 35.3% to 41.4%
+> (21 tasks gained, 8 lost; exact McNemar p = 0.024, or 0.07 after a Bonferroni correction for the
+> three cutoffs) and acc@5 from 27.9% to 31.2% (p = 0.19). Function acc@10 barely moves (22.4% to
+> 22.9%). This measures retrieval alone, not whether an agent with the graph fixes more issues.
 
 | Question | Short answer |
 |---|---|

@@ -1,0 +1,30 @@
+{
+  "format": "aastack.graph/v1",
+  "meta": {"name": "rules", "rev": "test"},
+  "nodes": [
+    {"id": ".", "kind": "repo", "name": "rules", "parent": null},
+    {"id": "src", "kind": "dir", "name": "src", "parent": "."},
+    {"id": "src/app", "kind": "dir", "name": "app", "parent": "src"},
+    {"id": "src/web", "kind": "dir", "name": "web", "parent": "src"},
+    {"id": "src/core", "kind": "dir", "name": "core", "parent": "src"},
+    {"id": "src/core/deep", "kind": "dir", "name": "deep", "parent": "src/core"},
+    {"id": "src/core/deep/test", "kind": "dir", "name": "test", "parent": "src/core/deep"},
+    {"id": "src/app/main.ts", "kind": "file", "name": "main.ts", "parent": "src/app", "path": "src/app/main.ts", "language": "TypeScript"},
+    {"id": "src/web/view.ts", "kind": "file", "name": "view.ts", "parent": "src/web", "path": "src/web/view.ts", "language": "TypeScript"},
+    {"id": "src/core/util.ts", "kind": "file", "name": "util.ts", "parent": "src/core", "path": "src/core/util.ts", "language": "TypeScript"},
+    {"id": "src/core/deep/test/util.test.ts", "kind": "file", "name": "util.test.ts", "parent": "src/core/deep/test", "path": "src/core/deep/test/util.test.ts", "language": "TypeScript"},
+    {"id": "@external", "kind": "external", "name": "external packages", "parent": "."},
+    {"id": "ext:npm/@aws-sdk/client-s3", "kind": "module", "name": "@aws-sdk/client-s3", "parent": "@external", "ecosystem": "npm", "purl": "pkg:npm/%40aws-sdk/client-s3"},
+    {"id": "ext:npm/react", "kind": "module", "name": "react", "parent": "@external", "ecosystem": "npm", "purl": "pkg:npm/react"},
+    {"id": "ext:npm/lodash", "kind": "module", "name": "lodash", "parent": "@external", "ecosystem": "npm", "purl": "pkg:npm/lodash"}
+  ],
+  "edges": [
+    {"from": "src/app/main.ts", "to": "ext:npm/@aws-sdk/client-s3", "relation": "imports", "confidence": "external", "line": 1, "count": 1},
+    {"from": "src/app/main.ts", "to": "src/core/util.ts", "relation": "imports", "confidence": "resolved", "line": 2, "count": 1},
+    {"from": "src/web/view.ts", "to": "src/app/main.ts", "relation": "imports", "confidence": "resolved", "line": 1, "count": 1},
+    {"from": "src/web/view.ts", "to": "src/core/util.ts", "relation": "imports", "confidence": "resolved", "line": 2, "count": 1},
+    {"from": "src/web/view.ts", "to": "ext:npm/react", "relation": "imports", "confidence": "external", "line": 3, "count": 1},
+    {"from": "src/web/view.ts", "to": "ext:npm/lodash", "relation": "imports", "confidence": "external", "line": 4, "count": 1},
+    {"from": "src/core/deep/test/util.test.ts", "to": "src/web/view.ts", "relation": "imports", "confidence": "resolved", "line": 1, "count": 1}
+  ]
+}

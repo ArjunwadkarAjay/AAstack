@@ -1,0 +1,69 @@
+# TypeScript / TSX / JavaScript fixture (format: tests/lib/expect.jq)
+node .                                  repo
+node src/lib                            dir
+node src/lib/cart.ts                    file
+field . packageName                     "fixture-ts"
+
+# definitions
+node src/lib/cart.ts::Cart              class
+node src/lib/cart.ts::Base              class
+node src/lib/cart.ts::Line              interface
+node src/lib/cart.ts::Line.sku          field
+node src/lib/cart.ts::Cart.add          method
+node src/lib/cart.ts::Cart.lines        field
+node src/lib/cart.ts::Base.size         method
+node src/lib/cart.ts::LineSchema        constant
+node src/lib/money.ts::Cents            type
+node src/lib/money.ts::CURRENCY         constant
+node src/lib/money.ts::counter          variable
+node src/lib/money.ts::roundCents       function
+node src/lib/money.ts::formatCents      function
+node src/ui/Summary.tsx::Summary        function
+node src/ui/Summary.tsx::Row            function
+node src/ui/legacy.js::Legacy           class
+node src/ui/legacy.js::Legacy.run       method
+node src/ui/legacy.js::helper           function
+nonode src/lib/pricing.ts::sub          # locals are not nodes
+
+# export and doc flags
+field src/lib/money.ts::roundCents exported true
+field src/lib/money.ts::counter exported false
+field src/lib/cart.ts::Cart.lines exported false
+field src/ui/Summary.tsx::Row exported false
+field src/ui/legacy.js::helper exported true
+field src/lib/money.ts::roundCents doc true
+field src/lib/money.ts::Cents doc true
+field src/lib/cart.ts::Cart doc true
+field src/lib/cart.ts::Cart.lines doc false
+field src/lib/money.ts::formatCents doc false
+
+# imports (relative, named, namespace, require) and externals
+edge imports src/lib/cart.ts src/lib/money.ts resolved
+edge imports src/lib/pricing.ts src/lib/money.ts resolved
+edge imports src/lib/pricing.ts src/lib/cart.ts resolved
+edge imports src/ui/Summary.tsx src/lib/pricing.ts resolved
+edge imports src/ui/legacy.js src/lib/pricing.ts resolved
+edge imports src/lib/cart.ts ext:npm/zod external
+node ext:npm/zod module
+field ext:npm/zod purl "pkg:npm/zod"
+edge depends_on . ext:npm/zod manifest
+edge depends_on . ext:npm/vitest manifest
+nonode std:typescript/node:fs           # std modules only with --std
+
+# calls, instantiation, rendering, inheritance
+edge calls src/lib/cart.ts::Cart.add src/lib/cart.ts::Cart.size local
+edge calls src/lib/cart.ts::Cart.subtotal src/lib/money.ts::roundCents import
+edge calls src/lib/money.ts::formatCents src/lib/money.ts::roundCents local
+edge calls src/lib/pricing.ts::computeTax src/lib/money.ts::roundCents import
+edge calls src/lib/pricing.ts::quote src/lib/money.ts::formatCents import
+edge calls src/lib/pricing.ts::quote src/lib/pricing.ts::computeTax local
+edge calls src/lib/pricing.ts::quote src/lib/cart.ts::Cart.subtotal
+edge calls src/lib/pricing.ts::demo src/lib/cart.ts::Cart.add
+edge instantiates src/lib/pricing.ts::demo src/lib/cart.ts::Cart import
+edge calls src/ui/Summary.tsx::Summary src/lib/pricing.ts::quote import
+edge renders src/ui/Summary.tsx::Summary src/ui/Summary.tsx::Row local
+edge calls src/ui/legacy.js::Legacy.run src/lib/pricing.ts::quote import
+noedge calls src/ui/legacy.js::Legacy src/lib/pricing.ts::quote
+edge instantiates src/ui/legacy.js::helper src/ui/legacy.js::Legacy local
+edge extends src/lib/cart.ts::Cart src/lib/cart.ts::Base local
+edge calls src/lib/cart.ts::LineSchema ext:npm/zod external

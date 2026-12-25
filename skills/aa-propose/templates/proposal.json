@@ -1,0 +1,49 @@
+{
+  "format": "aastack.proposal/v1",
+  "id": "{{ID}}",
+  "title": "{{TITLE}}",
+  "created": "{{DATE}}",
+  "author": "{{AUTHOR}}",
+  "status": "draft",
+  "base": { "rev": "{{REV}}", "graph": "{{GRAPH}}" },
+  "intent": {
+    "summary": "{{What changes for the user or the caller, in one or two sentences}}",
+    "why": "{{The problem, rule or request that makes the change necessary}}",
+    "requirements": [],
+    "use_cases": [],
+    "non_goals": []
+  },
+  "plan": {
+    "steps": [
+      { "id": "S1", "title": "{{Step title}}", "detail": "{{What this step does, and why it comes in this order}}" }
+    ],
+    "risks": [
+      { "risk": "{{What could go wrong}}", "mitigation": "{{How the plan prevents or detects it}}" }
+    ],
+    "tests": [
+      { "id": "T1", "level": "unit", "given": "{{starting state}}", "when": "{{action}}", "then": "{{observable result}}", "verifies": [] }
+    ],
+    "rollout": "{{How it ships: flag, migration, order of deploys, or a single release}}",
+    "open_questions": []
+  },
+  "changes": [
+    {
+      "seq": 1,
+      "step": "S1",
+      "op": "modify",
+      "node": "{{graph id, e.g. src/lib/pricing.ts::quote (aastack graph query find NAME)}}",
+      "rationale": "{{Why this node changes}}",
+      "lld": {
+        "signature": "{{name(param: Type, ...): Result}}",
+        "requires": [],
+        "ensures": [],
+        "raises": [],
+        "pdl": [
+          "{{SET result = CALL target(arguments)}}",
+          "RETURN result"
+        ],
+        "notes": ""
+      }
+    }
+  ]
+}

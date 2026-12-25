@@ -1,0 +1,7 @@
+# Conformance cases for propose.sh (tab separated; paths relative to the AAstack home).
+# name	base	overlays (comma list, copied over base in order)	proposal	expect score	expect unplanned
+# Expectations: =X, <X, <=X, >X, >=X, or - for no check. Score is done / checkable changes (0..1).
+full	skills/aa-graph/tests/fixtures/typescript	skills/aa-propose/tests/fixtures/impl-full	skills/aa-propose/examples/P-0001-coupon.json	=1	=0
+partial	skills/aa-graph/tests/fixtures/typescript	skills/aa-propose/tests/fixtures/impl-full,skills/aa-propose/tests/fixtures/impl-partial	skills/aa-propose/examples/P-0001-coupon.json	<1	-
+unplanned	skills/aa-graph/tests/fixtures/typescript	skills/aa-propose/tests/fixtures/impl-full,skills/aa-propose/tests/fixtures/impl-unplanned	skills/aa-propose/examples/P-0001-coupon.json	=1	>=1
+none	skills/aa-graph/tests/fixtures/typescript	-	skills/aa-propose/examples/P-0001-coupon.json	=0	=0

@@ -1,0 +1,4 @@
+id: whatever
+language: typescript
+rule:
+  pattern: console.$METHOD($$$)

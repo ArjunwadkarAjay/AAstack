@@ -1,0 +1,66 @@
+{
+  "name": "mkdirp",
+  "dist-tags": {
+    "legacy": "0.5.6",
+    "latest": "3.0.1"
+  },
+  "repository": {
+    "url": "git+https://github.com/isaacs/node-mkdirp.git",
+    "type": "git"
+  },
+  "homepage": "https://github.com/isaacs/node-mkdirp#readme",
+  "bugs": {
+    "url": "https://github.com/isaacs/node-mkdirp/issues"
+  },
+  "time": {
+    "created": "2011-01-06T02:54:36.080Z",
+    "modified": "2026-11-16T13:52:33.339Z",
+    "0.5.5": "2020-04-03T17:12:26.436Z",
+    "0.5.6": "2022-03-22T23:48:15.108Z",
+    "3.0.1": "2023-04-24T17:27:38.604Z"
+  },
+  "versions": {
+    "0.5.5": {
+      "name": "mkdirp",
+      "version": "0.5.5",
+      "dependencies": {
+        "minimist": "^1.2.5"
+      },
+      "repository": {
+        "url": "git+https://github.com/substack/node-mkdirp.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/mkdirp/-/mkdirp-0.5.5.tgz",
+        "shasum": "d91cefd62d1436ca0f41620e251288d420099def"
+      }
+    },
+    "0.5.6": {
+      "name": "mkdirp",
+      "version": "0.5.6",
+      "dependencies": {
+        "minimist": "^1.2.6"
+      },
+      "repository": {
+        "url": "git+https://github.com/substack/node-mkdirp.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/mkdirp/-/mkdirp-0.5.6.tgz",
+        "shasum": "7def03d2432dcae4ba1d611445c48396062255f6"
+      }
+    },
+    "3.0.1": {
+      "name": "mkdirp",
+      "version": "3.0.1",
+      "repository": {
+        "url": "git+https://github.com/isaacs/node-mkdirp.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/mkdirp/-/mkdirp-3.0.1.tgz",
+        "shasum": "e44e4c5607fb279c168241713cc6e0fea9adcb50"
+      }
+    }
+  }
+}

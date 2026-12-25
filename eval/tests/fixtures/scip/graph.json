@@ -1,0 +1,750 @@
+{
+  "format": "aastack.graph/v1",
+  "meta": {
+    "name": "locrepo",
+    "root": "/tmp/claude-0/s/156916406426/scratchpad/eval-harness/locrepo",
+    "rev": "053f4d8",
+    "branch": "master",
+    "dirty": false,
+    "generatedAt": "2026-12-25T07:07:28Z",
+    "generator": "aastack graph-build 0.1.0",
+    "engine": "ast-grep 0.51.4",
+    "counts": {
+      "nodes": 40,
+      "edges": 26,
+      "files": 7,
+      "symbols": 26,
+      "byKind": {
+        "class": 3,
+        "constant": 3,
+        "dir": 3,
+        "external": 1,
+        "field": 4,
+        "file": 7,
+        "function": 8,
+        "interface": 1,
+        "method": 5,
+        "module": 2,
+        "repo": 1,
+        "type": 1,
+        "variable": 1
+      },
+      "byRelation": {
+        "calls": 13,
+        "depends_on": 2,
+        "extends": 1,
+        "imports": 7,
+        "instantiates": 2,
+        "renders": 1
+      },
+      "byConfidence": {
+        "external": 2,
+        "import": 6,
+        "local": 7,
+        "manifest": 2,
+        "resolved": 6,
+        "unique": 3
+      },
+      "languages": {
+        "JavaScript": 1,
+        "Json": 1,
+        "Tsx": 1,
+        "TypeScript": 3
+      },
+      "refs": 22,
+      "unresolvedRefs": 5
+    },
+    "elapsedSeconds": 0
+  },
+  "nodes": [
+    {
+      "id": ".",
+      "kind": "repo",
+      "name": "locrepo",
+      "parent": null,
+      "packageName": "fixture-ts",
+      "ecosystem": "npm",
+      "manifest": "package.json"
+    },
+    {
+      "id": "src",
+      "kind": "dir",
+      "name": "src",
+      "parent": "."
+    },
+    {
+      "id": "src/lib",
+      "kind": "dir",
+      "name": "lib",
+      "parent": "src"
+    },
+    {
+      "id": "src/ui",
+      "kind": "dir",
+      "name": "ui",
+      "parent": "src"
+    },
+    {
+      "id": "expect.txt",
+      "kind": "file",
+      "name": "expect.txt",
+      "parent": ".",
+      "path": "expect.txt"
+    },
+    {
+      "id": "package.json",
+      "kind": "file",
+      "name": "package.json",
+      "parent": ".",
+      "path": "package.json",
+      "language": "Json"
+    },
+    {
+      "id": "src/lib/cart.ts",
+      "kind": "file",
+      "name": "cart.ts",
+      "parent": "src/lib",
+      "path": "src/lib/cart.ts",
+      "language": "TypeScript",
+      "loc": 12
+    },
+    {
+      "id": "src/lib/money.ts",
+      "kind": "file",
+      "name": "money.ts",
+      "parent": "src/lib",
+      "path": "src/lib/money.ts",
+      "language": "TypeScript",
+      "loc": 7
+    },
+    {
+      "id": "src/lib/pricing.ts",
+      "kind": "file",
+      "name": "pricing.ts",
+      "parent": "src/lib",
+      "path": "src/lib/pricing.ts",
+      "language": "TypeScript",
+      "loc": 11
+    },
+    {
+      "id": "src/ui/Summary.tsx",
+      "kind": "file",
+      "name": "Summary.tsx",
+      "parent": "src/ui",
+      "path": "src/ui/Summary.tsx",
+      "language": "Tsx",
+      "loc": 7
+    },
+    {
+      "id": "src/ui/legacy.js",
+      "kind": "file",
+      "name": "legacy.js",
+      "parent": "src/ui",
+      "path": "src/ui/legacy.js",
+      "language": "JavaScript",
+      "loc": 4
+    },
+    {
+      "id": "src/lib/cart.ts::Base",
+      "kind": "class",
+      "name": "Base",
+      "parent": "src/lib/cart.ts",
+      "path": "src/lib/cart.ts",
+      "line": 4,
+      "endLine": 4,
+      "language": "TypeScript",
+      "signature": "abstract class Base",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/cart.ts::Base.size",
+      "kind": "method",
+      "name": "size",
+      "parent": "src/lib/cart.ts::Base",
+      "path": "src/lib/cart.ts",
+      "line": 4,
+      "endLine": 4,
+      "language": "TypeScript",
+      "signature": "abstract size(): number",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/cart.ts::Cart",
+      "kind": "class",
+      "name": "Cart",
+      "parent": "src/lib/cart.ts",
+      "path": "src/lib/cart.ts",
+      "line": 6,
+      "endLine": 11,
+      "language": "TypeScript",
+      "signature": "class Cart extends Base implements Iterable<Line>",
+      "exported": true,
+      "doc": true,
+      "lines": 6
+    },
+    {
+      "id": "src/lib/cart.ts::Cart.add",
+      "kind": "method",
+      "name": "add",
+      "parent": "src/lib/cart.ts::Cart",
+      "path": "src/lib/cart.ts",
+      "line": 8,
+      "endLine": 8,
+      "language": "TypeScript",
+      "signature": "add(sku: string, price: Cents, qty = 1)",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/cart.ts::Cart.lines",
+      "kind": "field",
+      "name": "lines",
+      "parent": "src/lib/cart.ts::Cart",
+      "path": "src/lib/cart.ts",
+      "line": 7,
+      "endLine": 7,
+      "language": "TypeScript",
+      "signature": "private lines: Line[] = []",
+      "exported": false,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/cart.ts::Cart.size",
+      "kind": "method",
+      "name": "size",
+      "parent": "src/lib/cart.ts::Cart",
+      "path": "src/lib/cart.ts",
+      "line": 9,
+      "endLine": 9,
+      "language": "TypeScript",
+      "signature": "size()",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/cart.ts::Cart.subtotal",
+      "kind": "method",
+      "name": "subtotal",
+      "parent": "src/lib/cart.ts::Cart",
+      "path": "src/lib/cart.ts",
+      "line": 10,
+      "endLine": 10,
+      "language": "TypeScript",
+      "signature": "subtotal(): Cents",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/cart.ts::Line",
+      "kind": "interface",
+      "name": "Line",
+      "parent": "src/lib/cart.ts",
+      "path": "src/lib/cart.ts",
+      "line": 3,
+      "endLine": 3,
+      "language": "TypeScript",
+      "signature": "interface Line",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/cart.ts::Line.price",
+      "kind": "field",
+      "name": "price",
+      "parent": "src/lib/cart.ts::Line",
+      "path": "src/lib/cart.ts",
+      "line": 3,
+      "endLine": 3,
+      "language": "TypeScript",
+      "signature": "price: Cents",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/cart.ts::Line.qty",
+      "kind": "field",
+      "name": "qty",
+      "parent": "src/lib/cart.ts::Line",
+      "path": "src/lib/cart.ts",
+      "line": 3,
+      "endLine": 3,
+      "language": "TypeScript",
+      "signature": "qty: number",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/cart.ts::Line.sku",
+      "kind": "field",
+      "name": "sku",
+      "parent": "src/lib/cart.ts::Line",
+      "path": "src/lib/cart.ts",
+      "line": 3,
+      "endLine": 3,
+      "language": "TypeScript",
+      "signature": "sku: string",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/cart.ts::LineSchema",
+      "kind": "constant",
+      "name": "LineSchema",
+      "parent": "src/lib/cart.ts",
+      "path": "src/lib/cart.ts",
+      "line": 12,
+      "endLine": 12,
+      "language": "TypeScript",
+      "signature": "LineSchema = z.object(",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/money.ts::CURRENCY",
+      "kind": "constant",
+      "name": "CURRENCY",
+      "parent": "src/lib/money.ts",
+      "path": "src/lib/money.ts",
+      "line": 3,
+      "endLine": 3,
+      "language": "TypeScript",
+      "signature": "CURRENCY = 'USD'",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/money.ts::Cents",
+      "kind": "type",
+      "name": "Cents",
+      "parent": "src/lib/money.ts",
+      "path": "src/lib/money.ts",
+      "line": 2,
+      "endLine": 2,
+      "language": "TypeScript",
+      "signature": "type Cents = number;",
+      "exported": true,
+      "doc": true,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/money.ts::counter",
+      "kind": "variable",
+      "name": "counter",
+      "parent": "src/lib/money.ts",
+      "path": "src/lib/money.ts",
+      "line": 4,
+      "endLine": 4,
+      "language": "TypeScript",
+      "signature": "counter = 0",
+      "exported": false,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/money.ts::formatCents",
+      "kind": "function",
+      "name": "formatCents",
+      "parent": "src/lib/money.ts",
+      "path": "src/lib/money.ts",
+      "line": 7,
+      "endLine": 7,
+      "language": "TypeScript",
+      "signature": "formatCents = (c: Cents) =>",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/money.ts::roundCents",
+      "kind": "function",
+      "name": "roundCents",
+      "parent": "src/lib/money.ts",
+      "path": "src/lib/money.ts",
+      "line": 6,
+      "endLine": 6,
+      "language": "TypeScript",
+      "signature": "function roundCents(x: number): Cents",
+      "exported": true,
+      "doc": true,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/pricing.ts::TAX_RATE",
+      "kind": "constant",
+      "name": "TAX_RATE",
+      "parent": "src/lib/pricing.ts",
+      "path": "src/lib/pricing.ts",
+      "line": 4,
+      "endLine": 4,
+      "language": "TypeScript",
+      "signature": "TAX_RATE = 0.2",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/pricing.ts::computeTax",
+      "kind": "function",
+      "name": "computeTax",
+      "parent": "src/lib/pricing.ts",
+      "path": "src/lib/pricing.ts",
+      "line": 5,
+      "endLine": 5,
+      "language": "TypeScript",
+      "signature": "function computeTax(c: money.Cents)",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/pricing.ts::demo",
+      "kind": "function",
+      "name": "demo",
+      "parent": "src/lib/pricing.ts",
+      "path": "src/lib/pricing.ts",
+      "line": 11,
+      "endLine": 11,
+      "language": "TypeScript",
+      "signature": "function demo()",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/lib/pricing.ts::quote",
+      "kind": "function",
+      "name": "quote",
+      "parent": "src/lib/pricing.ts",
+      "path": "src/lib/pricing.ts",
+      "line": 6,
+      "endLine": 10,
+      "language": "TypeScript",
+      "signature": "function quote(cart: Cart)",
+      "exported": true,
+      "doc": false,
+      "lines": 5
+    },
+    {
+      "id": "src/ui/Summary.tsx::Row",
+      "kind": "function",
+      "name": "Row",
+      "parent": "src/ui/Summary.tsx",
+      "path": "src/ui/Summary.tsx",
+      "line": 3,
+      "endLine": 3,
+      "language": "Tsx",
+      "signature": "function Row(",
+      "exported": false,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/ui/Summary.tsx::Summary",
+      "kind": "function",
+      "name": "Summary",
+      "parent": "src/ui/Summary.tsx",
+      "path": "src/ui/Summary.tsx",
+      "line": 4,
+      "endLine": 7,
+      "language": "Tsx",
+      "signature": "function Summary(",
+      "exported": true,
+      "doc": false,
+      "lines": 4
+    },
+    {
+      "id": "src/ui/legacy.js::Legacy",
+      "kind": "class",
+      "name": "Legacy",
+      "parent": "src/ui/legacy.js",
+      "path": "src/ui/legacy.js",
+      "line": 2,
+      "endLine": 2,
+      "language": "JavaScript",
+      "signature": "class Legacy",
+      "exported": false,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/ui/legacy.js::Legacy.run",
+      "kind": "method",
+      "name": "run",
+      "parent": "src/ui/legacy.js::Legacy",
+      "path": "src/ui/legacy.js",
+      "line": 2,
+      "endLine": 2,
+      "language": "JavaScript",
+      "signature": "run(c)",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "src/ui/legacy.js::helper",
+      "kind": "function",
+      "name": "helper",
+      "parent": "src/ui/legacy.js",
+      "path": "src/ui/legacy.js",
+      "line": 3,
+      "endLine": 3,
+      "language": "JavaScript",
+      "signature": "function helper()",
+      "exported": true,
+      "doc": false,
+      "lines": 1
+    },
+    {
+      "id": "@external",
+      "kind": "external",
+      "name": "external packages",
+      "parent": "."
+    },
+    {
+      "id": "ext:npm/vitest",
+      "kind": "module",
+      "name": "vitest",
+      "parent": "@external",
+      "ecosystem": "npm",
+      "purl": "pkg:npm/vitest"
+    },
+    {
+      "id": "ext:npm/zod",
+      "kind": "module",
+      "name": "zod",
+      "parent": "@external",
+      "ecosystem": "npm",
+      "purl": "pkg:npm/zod"
+    }
+  ],
+  "edges": [
+    {
+      "from": ".",
+      "to": "ext:npm/vitest",
+      "relation": "depends_on",
+      "confidence": "manifest",
+      "version": "^1.0.0",
+      "scope": "dev",
+      "count": 1
+    },
+    {
+      "from": ".",
+      "to": "ext:npm/zod",
+      "relation": "depends_on",
+      "confidence": "manifest",
+      "version": "^3.22.0",
+      "scope": "runtime",
+      "count": 1
+    },
+    {
+      "from": "src/lib/cart.ts",
+      "to": "ext:npm/zod",
+      "relation": "imports",
+      "confidence": "external",
+      "line": 2,
+      "count": 1
+    },
+    {
+      "from": "src/lib/cart.ts",
+      "to": "src/lib/money.ts",
+      "relation": "imports",
+      "confidence": "resolved",
+      "line": 1,
+      "count": 2
+    },
+    {
+      "from": "src/lib/cart.ts::Cart",
+      "to": "src/lib/cart.ts::Base",
+      "relation": "extends",
+      "confidence": "local",
+      "line": 6,
+      "count": 1
+    },
+    {
+      "from": "src/lib/cart.ts::Cart.add",
+      "to": "src/lib/cart.ts::Cart.size",
+      "relation": "calls",
+      "confidence": "local",
+      "line": 8,
+      "count": 1
+    },
+    {
+      "from": "src/lib/cart.ts::Cart.subtotal",
+      "to": "src/lib/money.ts::roundCents",
+      "relation": "calls",
+      "confidence": "import",
+      "line": 10,
+      "count": 1
+    },
+    {
+      "from": "src/lib/cart.ts::LineSchema",
+      "to": "ext:npm/zod",
+      "relation": "calls",
+      "confidence": "external",
+      "line": 12,
+      "count": 2,
+      "members": [
+        "object",
+        "string"
+      ]
+    },
+    {
+      "from": "src/lib/money.ts::formatCents",
+      "to": "src/lib/money.ts::roundCents",
+      "relation": "calls",
+      "confidence": "local",
+      "line": 7,
+      "count": 1
+    },
+    {
+      "from": "src/lib/pricing.ts",
+      "to": "src/lib/cart.ts",
+      "relation": "imports",
+      "confidence": "resolved",
+      "line": 2,
+      "count": 1
+    },
+    {
+      "from": "src/lib/pricing.ts",
+      "to": "src/lib/money.ts",
+      "relation": "imports",
+      "confidence": "resolved",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "from": "src/lib/pricing.ts::computeTax",
+      "to": "src/lib/money.ts::roundCents",
+      "relation": "calls",
+      "confidence": "import",
+      "line": 5,
+      "count": 1
+    },
+    {
+      "from": "src/lib/pricing.ts::demo",
+      "to": "src/lib/cart.ts::Cart",
+      "relation": "instantiates",
+      "confidence": "import",
+      "line": 11,
+      "count": 1
+    },
+    {
+      "from": "src/lib/pricing.ts::demo",
+      "to": "src/lib/cart.ts::Cart.add",
+      "relation": "calls",
+      "confidence": "unique",
+      "line": 11,
+      "count": 1
+    },
+    {
+      "from": "src/lib/pricing.ts::demo",
+      "to": "src/lib/pricing.ts::quote",
+      "relation": "calls",
+      "confidence": "local",
+      "line": 11,
+      "count": 1
+    },
+    {
+      "from": "src/lib/pricing.ts::quote",
+      "to": "src/lib/cart.ts::Cart.subtotal",
+      "relation": "calls",
+      "confidence": "unique",
+      "line": 7,
+      "count": 1
+    },
+    {
+      "from": "src/lib/pricing.ts::quote",
+      "to": "src/lib/money.ts::formatCents",
+      "relation": "calls",
+      "confidence": "import",
+      "line": 9,
+      "count": 1
+    },
+    {
+      "from": "src/lib/pricing.ts::quote",
+      "to": "src/lib/pricing.ts::computeTax",
+      "relation": "calls",
+      "confidence": "local",
+      "line": 8,
+      "count": 1
+    },
+    {
+      "from": "src/ui/Summary.tsx",
+      "to": "src/lib/cart.ts",
+      "relation": "imports",
+      "confidence": "resolved",
+      "line": 2,
+      "count": 1
+    },
+    {
+      "from": "src/ui/Summary.tsx",
+      "to": "src/lib/pricing.ts",
+      "relation": "imports",
+      "confidence": "resolved",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "from": "src/ui/Summary.tsx::Summary",
+      "to": "src/lib/pricing.ts::quote",
+      "relation": "calls",
+      "confidence": "import",
+      "line": 5,
+      "count": 1
+    },
+    {
+      "from": "src/ui/Summary.tsx::Summary",
+      "to": "src/ui/Summary.tsx::Row",
+      "relation": "renders",
+      "confidence": "local",
+      "line": 6,
+      "count": 1
+    },
+    {
+      "from": "src/ui/legacy.js",
+      "to": "src/lib/pricing.ts",
+      "relation": "imports",
+      "confidence": "resolved",
+      "line": 1,
+      "count": 1
+    },
+    {
+      "from": "src/ui/legacy.js::Legacy.run",
+      "to": "src/lib/pricing.ts::quote",
+      "relation": "calls",
+      "confidence": "import",
+      "line": 2,
+      "count": 1
+    },
+    {
+      "from": "src/ui/legacy.js::helper",
+      "to": "src/ui/legacy.js::Legacy",
+      "relation": "instantiates",
+      "confidence": "local",
+      "line": 3,
+      "count": 1
+    },
+    {
+      "from": "src/ui/legacy.js::helper",
+      "to": "src/ui/legacy.js::Legacy.run",
+      "relation": "calls",
+      "confidence": "unique",
+      "line": 3,
+      "count": 1
+    }
+  ]
+}

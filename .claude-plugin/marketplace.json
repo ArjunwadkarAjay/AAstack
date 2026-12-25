@@ -1,0 +1,17 @@
+{
+  "name": "aastack",
+  "owner": { "name": "ArjunwadkarAjay", "url": "https://github.com/ArjunwadkarAjay" },
+  "metadata": { "description": "AAstack skills for Claude Code", "version": "0.1.0" },
+  "plugins": [
+    {
+      "name": "aastack",
+      "source": "./",
+      "description": "Structure rules, two-level docs, code graph + viewer, LLD proposals and VAPT fix plans.",
+      "version": "0.1.0",
+      "author": { "name": "ArjunwadkarAjay" },
+      "homepage": "https://github.com/ArjunwadkarAjay/AAstack",
+      "license": "Apache-2.0",
+      "category": "development"
+    }
+  ]
+}

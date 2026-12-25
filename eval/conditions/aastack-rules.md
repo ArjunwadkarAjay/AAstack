@@ -1,0 +1,2 @@
+<!-- aastack-rules ablation: structural rules + edit hook only. -->
+Structural rules are installed (`sgconfig.yml`, AAstack aa-structure skill). After each edit a hook reports rule violations in the file you changed; fix the ones it reports. Use `aastack sg search` for structural code search, and run `aastack sg check --changed` before you finish. `sgconfig.yml` and `.aastack/` are tooling files: do not include them in your change.

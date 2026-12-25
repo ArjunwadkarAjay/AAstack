@@ -1,0 +1,10 @@
+{
+  "name": "aastack-eval-vuln-node",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Known-vulnerable pins for scoring aa-vapt. Never install or deploy this.",
+  "dependencies": {
+    "lodash": "4.17.15",
+    "minimist": "1.2.5"
+  }
+}

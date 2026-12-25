@@ -1,0 +1,111 @@
+{
+  "format": "aastack.proposal/v1",
+  "id": "P-0001",
+  "title": "Coupon codes at checkout",
+  "status": "review",
+  "created": "2026-12-25",
+  "author": "coding-agent",
+  "base": { "rev": "99d245c", "graph": ".aastack/out/graph.json" },
+  "intent": {
+    "summary": "Customers can type a coupon code at checkout. A valid code lowers the price before tax; an unknown or expired code is refused with a clear message and the cart stays as it was.",
+    "why": "Marketing runs campaigns with codes that support has to apply by hand today. Tax must be computed on the discounted amount, as finance requires.",
+    "requirements": ["CART-004", "CART-005"],
+    "use_cases": ["UC-CART-02"],
+    "non_goals": ["A screen for managing coupons", "Using several coupons on one order"]
+  },
+  "plan": {
+    "steps": [
+      { "id": "S1", "title": "Coupon catalogue", "detail": "A new coupons module: the coupon type, the error for bad codes, the list of codes and a lookup." },
+      { "id": "S2", "title": "Cart applies a coupon", "detail": "The cart works out the discount for a code from its own subtotal." },
+      { "id": "S3", "title": "Quote shows the discount", "detail": "The quote takes an optional code and taxes the discounted amount." }
+    ],
+    "risks": [
+      { "risk": "quote() returns a new discount field; summary snapshots change.", "mitigation": "Callers only read fields by name; run the tests propose-impact lists (Summary, Legacy.run)." },
+      { "risk": "The coupon list is hard-coded.", "mitigation": "findCoupon is the only reader, so a database lookup can replace it later without touching callers." },
+      { "risk": "The discount could differ from finance by a cent.", "mitigation": "Round with roundCents like every other amount; T1 checks an exact value." }
+    ],
+    "tests": [
+      { "id": "T1", "level": "unit", "given": "a cart with one line of 10000 cents and the coupon SAVE10 (10%)", "when": "applyCoupon(\"SAVE10\") is called", "then": "the discount is 1000 cents", "verifies": ["CART-004"] },
+      { "id": "T2", "level": "unit", "given": "the coupon OLD5, which expired on 2000-01-01", "when": "applyCoupon(\"OLD5\") is called", "then": "InvalidCoupon is raised and the cart lines are unchanged", "verifies": ["CART-005"] },
+      { "id": "T3", "level": "unit", "given": "a code that is not in the catalogue", "when": "applyCoupon(\"NOPE\") is called", "then": "InvalidCoupon is raised", "verifies": ["CART-005"] },
+      { "id": "T4", "level": "integration", "given": "a cart of 10000 cents and the code SAVE10", "when": "quote(cart, \"SAVE10\") is called", "then": "discount is 1000, tax is 1800, total is 10800 and the label is $108.00", "verifies": ["CART-004"] }
+    ],
+    "rollout": "Behind the checkout_v2 flag: 10% of traffic for a week, watching the share of refused codes.",
+    "open_questions": ["Can a coupon be combined with free shipping?"]
+  },
+  "changes": [
+    {
+      "seq": 1, "step": "S1", "op": "add", "node": "src/lib/coupons.ts", "kind": "file",
+      "rationale": "Coupons get their own module so the cart does not own the catalogue."
+    },
+    {
+      "seq": 2, "step": "S1", "op": "add", "node": "src/lib/coupons.ts::Coupon", "kind": "interface",
+      "rationale": "One shape for a coupon wherever it is read.",
+      "lld": { "signature": "interface Coupon { code: string; rate: number; expires: ISO date }" }
+    },
+    {
+      "seq": 3, "step": "S1", "op": "add", "node": "src/lib/coupons.ts::InvalidCoupon", "kind": "class",
+      "rationale": "Callers can tell a refused code apart from other failures.",
+      "lld": { "signature": "class InvalidCoupon extends Error" }
+    },
+    {
+      "seq": 4, "step": "S1", "op": "add", "node": "src/lib/coupons.ts::COUPONS", "kind": "constant",
+      "rationale": "The catalogue starts as data in code.",
+      "lld": { "signature": "COUPONS: Coupon[]", "notes": "Two seed coupons: SAVE10 (10%, valid until 2099-12-31) and OLD5 (5%, expired on 2000-01-01)." }
+    },
+    {
+      "seq": 5, "step": "S1", "op": "add", "node": "src/lib/coupons.ts::findCoupon", "kind": "function",
+      "rationale": "The single place that reads the catalogue.",
+      "lld": {
+        "signature": "findCoupon(code: string): Coupon | undefined",
+        "ensures": ["matching ignores case and surrounding spaces", "returns nothing for an unknown code"],
+        "pdl": [
+          "SET wanted = the code without surrounding spaces, in upper case",
+          "RETURN the coupon in COUPONS whose code equals wanted, or nothing"
+        ]
+      }
+    },
+    {
+      "seq": 6, "step": "S2", "op": "add_edge",
+      "edge": { "from": "src/lib/cart.ts", "to": "src/lib/coupons.ts", "relation": "imports" },
+      "rationale": "The cart looks coupons up through the new module."
+    },
+    {
+      "seq": 7, "step": "S2", "op": "add", "node": "src/lib/cart.ts::Cart.applyCoupon", "kind": "method",
+      "rationale": "The cart knows its subtotal, so it computes the discount.",
+      "lld": {
+        "signature": "applyCoupon(code: string, today: ISO date = today): Cents",
+        "requires": ["code is not empty"],
+        "ensures": ["0 <= result <= subtotal()", "the cart lines are unchanged"],
+        "raises": ["InvalidCoupon when the code is unknown or expired"],
+        "pdl": [
+          "SET coupon = CALL src/lib/coupons.ts::findCoupon(code)",
+          "IF coupon is missing OR coupon expired before today:",
+          "  RAISE InvalidCoupon with the code",
+          "SET subtotal = CALL Cart.subtotal()",
+          "SET discount = CALL src/lib/money.ts::roundCents(subtotal times coupon.rate)",
+          "RETURN the smaller of discount and subtotal"
+        ]
+      }
+    },
+    {
+      "seq": 8, "step": "S3", "op": "modify", "node": "src/lib/pricing.ts::quote",
+      "rationale": "The quote must tax the discounted amount (finance rule).",
+      "lld": {
+        "signature": "quote(cart: Cart, couponCode?: string): { sub, discount, tax, total, label }",
+        "ensures": ["total = sub - discount + tax", "tax is computed on sub - discount", "without a code, discount is 0 and the result is as before"],
+        "raises": ["InvalidCoupon from applyCoupon"],
+        "pdl": [
+          "SET sub = CALL Cart.subtotal()",
+          "IF a coupon code is given:",
+          "  SET discount = CALL Cart.applyCoupon(couponCode)",
+          "ELSE:",
+          "  SET discount = 0",
+          "SET tax = CALL computeTax(sub - discount)",
+          "SET total = sub - discount + tax",
+          "RETURN sub, discount, tax, total and the label CALL formatCents(total)"
+        ]
+      }
+    }
+  ]
+}

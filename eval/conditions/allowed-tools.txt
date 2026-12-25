@@ -1,0 +1,33 @@
+# Tools pre-approved for the agent when run-agent.sh is NOT given --unsafe (one rule per line).
+# Anything else is denied automatically (--permission-prompts none), so a task that needs other
+# commands fails instead of hanging. For real SWE-bench runs the agent usually needs arbitrary
+# commands: run inside a disposable container with --unsafe instead.
+Read
+Edit
+Write
+MultiEdit
+Glob
+Grep
+TodoWrite
+Skill
+Bash(git diff:*)
+Bash(git status:*)
+Bash(git log:*)
+Bash(git show:*)
+Bash(git grep:*)
+Bash(ls:*)
+Bash(cat:*)
+Bash(head:*)
+Bash(tail:*)
+Bash(wc:*)
+Bash(grep:*)
+Bash(rg:*)
+Bash(find:*)
+Bash(python:*)
+Bash(python3:*)
+Bash(pytest:*)
+Bash(node:*)
+Bash(npx:*)
+Bash(go test:*)
+Bash(cargo test:*)
+Bash(aastack:*)

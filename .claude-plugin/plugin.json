@@ -1,0 +1,10 @@
+{
+  "name": "aastack",
+  "version": "0.1.0",
+  "description": "AAstack: ast-grep structure rules and edit hook, two-level docs (EARS, Cockburn, C4), a bash code graph with a static viewer, LLD proposals without code diffs, and VAPT fix plans.",
+  "author": { "name": "ArjunwadkarAjay", "url": "https://github.com/ArjunwadkarAjay" },
+  "homepage": "https://github.com/ArjunwadkarAjay/AAstack",
+  "repository": "https://github.com/ArjunwadkarAjay/AAstack",
+  "license": "Apache-2.0",
+  "keywords": ["ast-grep", "tree-sitter", "code-graph", "documentation", "ears", "c4", "sbom", "cyclonedx", "trivy", "skills"]
+}

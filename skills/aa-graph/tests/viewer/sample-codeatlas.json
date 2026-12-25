@@ -1,0 +1,45 @@
+{
+  "format": "codeatlas.proposal/v1",
+  "id": "free-shipping",
+  "title": "Free shipping over $50",
+  "author": "coding-agent",
+  "created": "2026-11-21T10:00:00Z",
+  "base": { "index_rev": "6763b91", "branch": "dev" },
+  "status": "ready",
+  "plan": {
+    "summary": "Waive shipping when the cart total reaches **$50**.",
+    "motivation": "Customers abandon carts at the shipping step.",
+    "approach": "A pure helper next to the pricing rules, used by `quote()`.",
+    "steps": [
+      { "id": "s1", "title": "Pricing rule", "detail": "Helper and wiring.", "changes": ["c1", "c2", "c3"] }
+    ],
+    "risks": ["`quote()` gains a field: snapshot tests change."],
+    "testing": ["Unit: 4999, 5000 and 5001 cents around the threshold."],
+    "rollout": "Behind the checkout_v2 flag.",
+    "open_questions": ["Should the threshold differ per currency?"],
+    "out_of_scope": ["Carrier pricing."]
+  },
+  "changes": [
+    {
+      "id": "c1", "seq": 1, "op": "add_function", "step": "s1", "target": "src/lib/pricing.ts::qualifiesForFreeShipping",
+      "node": { "id": "src/lib/pricing.ts::qualifiesForFreeShipping", "kind": "function", "signature": "export function qualifiesForFreeShipping(total: number): boolean" },
+      "rationale": "pure helper, unit tested in isolation",
+      "code": { "language": "ts", "after": "export function qualifiesForFreeShipping(total: number): boolean {\n  return total >= 5000;\n}" }
+    },
+    {
+      "id": "c2", "seq": 2, "op": "modify_node", "step": "s1", "target": "src/lib/pricing.ts::quote",
+      "patch": { "signature": "export function quote(cart: Cart, shippingCents = 0)" },
+      "rationale": "quote() owns the shipping line",
+      "code": { "language": "ts", "diff": "@@ export function quote @@\n-export function quote(cart: Cart) {\n+export function quote(cart: Cart, shippingCents = 0) {\n   const sub = cart.subtotal();\n   const tax = computeTax(sub);\n-  return { sub, tax, total: sub + tax };\n+  const shipping = qualifiesForFreeShipping(sub) ? 0 : shippingCents;\n+  return { sub, tax, shipping, total: sub + tax + shipping };\n }" }
+    },
+    {
+      "id": "c3", "seq": 3, "op": "add_calls", "step": "s1",
+      "edge": { "from": "src/lib/pricing.ts::quote", "to": "src/lib/pricing.ts::qualifiesForFreeShipping" },
+      "rationale": "quote() decides whether shipping is charged"
+    },
+    {
+      "id": "c4", "seq": 4, "op": "delete_function", "step": "s1", "target": "src/lib/pricing.ts::demo",
+      "rationale": "demo() is unused", "review": "accepted"
+    }
+  ]
+}

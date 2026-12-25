@@ -1,0 +1,92 @@
+{
+  "format": "codeatlas.proposal/v1",
+  "id": "coupon-codes",
+  "title": "Coupon codes at checkout",
+  "author": "coding-agent",
+  "created": "2026-12-25T10:00:00Z",
+  "base": { "index_rev": "99d245c", "branch": "dev" },
+  "status": "ready",
+  "plan": {
+    "summary": "Customers can type a coupon code at checkout. A valid code lowers the price before tax; an unknown or expired code is refused and the cart stays as it was.",
+    "motivation": "Marketing runs campaigns with codes that support applies by hand. Tax must be computed on the discounted amount.",
+    "approach": "1. New `coupons.ts` with the `Coupon` type, `InvalidCoupon`, the `COUPONS` list and `findCoupon(code)`.\n2. `Cart.applyCoupon(code)` returns the rounded discount or throws.\n3. `quote(cart, couponCode?)` taxes the discounted amount and returns `discount`.",
+    "steps": [
+      { "id": "s1", "title": "Coupon catalogue", "detail": "Type, error, list and lookup.", "changes": ["c1", "c2", "c3", "c4"] },
+      { "id": "s2", "title": "Cart applies a coupon", "detail": "Discount from the cart's own subtotal.", "changes": ["c5", "c6", "c7", "c8", "c9", "c10", "c11"] },
+      { "id": "s3", "title": "Quote shows the discount", "detail": "Optional code; tax on the discounted amount.", "changes": ["c12", "c13", "c14", "c15"] }
+    ],
+    "risks": [
+      "quote() returns a new discount field; summary snapshots change.",
+      "The coupon list is hard-coded; findCoupon is the only reader.",
+      "Rounding could differ from finance by a cent; roundCents is used like everywhere else."
+    ],
+    "testing": [
+      "Unit: SAVE10 on a 10000-cent cart gives a discount of 1000.",
+      "Unit: OLD5 (expired) and NOPE (unknown) raise InvalidCoupon; the cart is unchanged.",
+      "Integration: quote(cart, \"SAVE10\") gives tax 1800, total 10800, label $108.00."
+    ],
+    "rollout": "Behind the checkout_v2 flag: 10% of traffic for a week.",
+    "open_questions": ["Can a coupon be combined with free shipping?"],
+    "out_of_scope": ["A screen for managing coupons", "Several coupons on one order"]
+  },
+  "changes": [
+    {
+      "id": "c1", "seq": 1, "op": "add_node", "step": "s1",
+      "node": { "id": "src/lib/coupons.ts::Coupon", "kind": "interface", "signature": "export interface Coupon { code: string; rate: number; expires: string }", "doc": "A discount code: a rate between 0 and 1 and the last day it can be used." },
+      "rationale": "one shape for a coupon wherever it is read",
+      "code": { "language": "ts", "after": "/** A discount code: a rate between 0 and 1 and the last day it can be used. */\nexport interface Coupon { code: string; rate: number; expires: string }" }
+    },
+    {
+      "id": "c2", "seq": 2, "op": "add_node", "step": "s1",
+      "node": { "id": "src/lib/coupons.ts::InvalidCoupon", "kind": "class", "signature": "export class InvalidCoupon extends Error", "doc": "Raised when a coupon code is unknown or expired." },
+      "rationale": "callers can tell a refused code apart",
+      "code": { "language": "ts", "after": "/** Raised when a coupon code is unknown or expired. */\nexport class InvalidCoupon extends Error {}" }
+    },
+    {
+      "id": "c3", "seq": 3, "op": "add_node", "step": "s1",
+      "node": { "id": "src/lib/coupons.ts::COUPONS", "kind": "constant", "signature": "export const COUPONS: Coupon[]", "doc": "The coupons customers can use." },
+      "rationale": "the catalogue starts as data in code",
+      "code": { "language": "ts", "after": "/** The coupons customers can use. */\nexport const COUPONS: Coupon[] = [\n  { code: 'SAVE10', rate: 0.1, expires: '2099-12-31' },\n  { code: 'OLD5', rate: 0.05, expires: '2000-01-01' },\n];" }
+    },
+    {
+      "id": "c4", "seq": 4, "op": "add_node", "step": "s1",
+      "node": { "id": "src/lib/coupons.ts::findCoupon", "kind": "function", "signature": "export function findCoupon(code: string): Coupon | undefined", "doc": "Find a coupon by code, ignoring case and surrounding spaces." },
+      "rationale": "the single place that reads the catalogue",
+      "code": { "language": "ts", "after": "/** Find a coupon by code, ignoring case and surrounding spaces; undefined when there is none. */\nexport function findCoupon(code: string): Coupon | undefined {\n  const wanted = code.trim().toUpperCase();\n  return COUPONS.find((c) => c.code === wanted);\n}" }
+    },
+    {
+      "id": "c5", "seq": 5, "op": "add_imports", "step": "s2",
+      "edge": { "from": "src/lib/cart.ts", "to": "src/lib/coupons.ts" },
+      "rationale": "the cart looks coupons up through the new module",
+      "code": { "language": "ts", "diff": "--- a/src/lib/cart.ts\n+++ b/src/lib/cart.ts\n@@ -2,2 +2,3 @@ import { Cents, roundCents } from './money';\n import { z } from 'zod';\n+import { findCoupon, InvalidCoupon } from './coupons';\n export interface Line { sku: string; price: Cents; qty: number }" }
+    },
+    {
+      "id": "c6", "seq": 6, "op": "add_method", "step": "s2", "target": "src/lib/cart.ts::Cart.applyCoupon",
+      "node": { "signature": "applyCoupon(code: string, today = new Date().toISOString().slice(0, 10)): Cents", "doc": "Discount for a coupon code; raises InvalidCoupon for unknown or expired codes." },
+      "rationale": "the cart knows its subtotal, so it computes the discount",
+      "code": { "language": "ts", "after": "  /** Discount for a coupon code; raises InvalidCoupon for unknown or expired codes. */\n  applyCoupon(code: string, today = new Date().toISOString().slice(0, 10)): Cents {\n    const coupon = findCoupon(code);\n    if (!coupon || coupon.expires < today) throw new InvalidCoupon(code);\n    const subtotal = this.subtotal();\n    return Math.min(subtotal, roundCents(subtotal * coupon.rate));\n  }" }
+    },
+    { "id": "c7", "seq": 7, "op": "add_calls", "step": "s2", "edge": { "from": "src/lib/cart.ts::Cart.applyCoupon", "to": "src/lib/coupons.ts::findCoupon" }, "rationale": "looks the code up" },
+    { "id": "c8", "seq": 8, "op": "add_instantiates", "step": "s2", "edge": { "from": "src/lib/cart.ts::Cart.applyCoupon", "to": "src/lib/coupons.ts::InvalidCoupon" }, "rationale": "refuses bad codes" },
+    { "id": "c9", "seq": 9, "op": "add_calls", "step": "s2", "edge": { "from": "src/lib/cart.ts::Cart.applyCoupon", "to": "src/lib/cart.ts::Cart.subtotal" }, "rationale": "discount is a share of the subtotal" },
+    { "id": "c10", "seq": 10, "op": "add_calls", "step": "s2", "edge": { "from": "src/lib/cart.ts::Cart.applyCoupon", "to": "src/lib/money.ts::roundCents" }, "rationale": "whole cents like every amount" },
+    {
+      "id": "c11", "seq": 11, "op": "add_node", "step": "s2",
+      "node": { "id": "src/lib/cart.test.ts::applyCoupon", "kind": "test", "test": true, "doc": "SAVE10 gives 1000 on 10000; OLD5 and NOPE raise InvalidCoupon." },
+      "rationale": "covers valid, expired and unknown codes"
+    },
+    {
+      "id": "c12", "seq": 12, "op": "update_function", "step": "s3", "target": "src/lib/pricing.ts::quote",
+      "patch": { "signature": "export function quote(cart: Cart, couponCode?: string)" },
+      "rationale": "the quote must tax the discounted amount",
+      "code": { "language": "ts", "diff": "--- a/src/lib/pricing.ts\n+++ b/src/lib/pricing.ts\n@@ -4,8 +4,10 @@ import fs from 'node:fs';\n export const TAX_RATE = 0.2;\n export function computeTax(c: money.Cents) { return money.roundCents(c * TAX_RATE); }\n-export function quote(cart: Cart) {\n+export function quote(cart: Cart, couponCode?: string) {\n   const sub = cart.subtotal();\n-  const tax = computeTax(sub);\n-  return { sub, tax, total: sub + tax, label: money.formatCents(sub + tax) };\n+  const discount = couponCode ? cart.applyCoupon(couponCode) : 0;\n+  const tax = computeTax(sub - discount);\n+  const total = sub - discount + tax;\n+  return { sub, discount, tax, total, label: money.formatCents(total) };\n }\n export function demo() { const c = new Cart(); c.add('a', 100); return quote(c); }" }
+    },
+    { "id": "c13", "seq": 13, "op": "add_calls", "step": "s3", "edge": { "from": "src/lib/pricing.ts::quote", "to": "src/lib/cart.ts::Cart.applyCoupon" }, "rationale": "discount when a code is given" },
+    {
+      "id": "c14", "seq": 14, "op": "add_node", "step": "s3",
+      "node": { "id": "src/lib/pricing.test.ts::quoteWithCoupon", "kind": "test", "test": true, "doc": "quote(cart, \"SAVE10\") gives tax 1800, total 10800, label $108.00." },
+      "rationale": "tax on the discounted amount"
+    },
+    { "id": "c15", "seq": 15, "op": "add_edge", "step": "s3", "edge": { "from": "src/lib/pricing.ts::quote", "to": "src/lib/pricing.test.ts::quoteWithCoupon", "relation": "tested_by" }, "rationale": "links the test" }
+  ]
+}

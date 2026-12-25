@@ -1,0 +1,232 @@
+# AAstack graph pack: PHP.
+#
+# Same format as typescript.yml (see there for the meaning of `metadata`).
+# - `use A\B\C;` imports C from namespace A\B (resolved by path suffix: PSR-4 puts it in .../B/C.php);
+#   group uses carry the group prefix in $SRC (form group); `use function` / `use const` resolve to the
+#   directory of the namespace (form function). require / include are file imports (form module).
+# - Trait `use` inside a class body is an `implements` base. Constants come from `const` and define().
+# - Constructor property promotion (`__construct(private Money $price)`) is not extracted.
+
+# ------------------------------------------------------------------ definitions
+id: aag-php-class
+language: Php
+metadata: { aa: def, kind: class }
+rule: { kind: class_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-php-interface
+language: Php
+metadata: { aa: def, kind: interface }
+rule: { kind: interface_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-php-trait
+language: Php
+metadata: { aa: def, kind: trait }
+rule: { kind: trait_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-php-enum
+language: Php
+metadata: { aa: def, kind: enum }
+rule: { kind: enum_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-php-function
+language: Php
+metadata: { aa: def, kind: function }
+rule: { kind: function_definition, has: { field: name, pattern: $NAME } }
+---
+id: aag-php-method
+language: Php
+metadata: { aa: def, kind: method }
+rule: { kind: method_declaration, has: { field: name, pattern: $NAME } }
+---
+# The whole declaration is matched so that the signature keeps its visibility.
+id: aag-php-property
+language: Php
+metadata: { aa: def, kind: field }
+rule:
+  kind: property_declaration
+  has: { kind: property_element, has: { field: name, has: { kind: name, pattern: $NAME } } }
+---
+id: aag-php-const
+language: Php
+metadata: { aa: def, kind: constant }
+rule:
+  kind: const_declaration
+  has: { kind: const_element, has: { kind: name, pattern: $NAME } }
+---
+# define('APP_DEBUG', false);
+id: aag-php-define
+language: Php
+metadata: { aa: def, kind: constant }
+rule:
+  kind: function_call_expression
+  all:
+    - has: { field: function, kind: name, regex: '^define$' }
+    - has:
+        field: arguments
+        has:
+          kind: argument
+          nthChild: 1
+          has: { any: [{ kind: string }, { kind: encapsed_string }], has: { kind: string_content, pattern: $NAME } }
+
+# ------------------------------------------------------------------ base types
+---
+id: aag-php-extends
+language: Php
+metadata: { aa: base, rel: extends }
+rule:
+  any:
+    - { kind: name, pattern: $NAME }
+    - { kind: qualified_name, has: { kind: name, pattern: $NAME } }
+  inside: { kind: base_clause }
+---
+id: aag-php-implements
+language: Php
+metadata: { aa: base, rel: implements }
+rule:
+  any:
+    - { kind: name, pattern: $NAME }
+    - { kind: qualified_name, has: { kind: name, pattern: $NAME } }
+  inside: { kind: class_interface_clause }
+---
+# class Cart { use HasItems; }
+id: aag-php-trait-use
+language: Php
+metadata: { aa: base, rel: implements }
+rule:
+  any:
+    - { kind: name, pattern: $NAME }
+    - { kind: qualified_name, has: { kind: name, pattern: $NAME } }
+  inside: { kind: use_declaration, inside: { kind: declaration_list } }
+
+# ------------------------------------------------------------------ imports
+---
+# use App\Models\Cart;   use App\Models\Cart as ShopCart;
+id: aag-php-use
+language: Php
+metadata: { aa: import }
+rule:
+  kind: namespace_use_clause
+  has: { kind: qualified_name, pattern: $SRC, has: { kind: name, pattern: $NAME } }
+  not: { has: { field: alias, pattern: $_ALIAS } }
+  inside: { kind: namespace_use_declaration, not: { regex: '^use\s+(function|const)\b' } }
+---
+id: aag-php-use-alias
+language: Php
+metadata: { aa: import }
+rule:
+  kind: namespace_use_clause
+  all:
+    - has: { kind: qualified_name, pattern: $SRC, has: { kind: name, pattern: $NAME } }
+    - has: { field: alias, pattern: $ALIAS }
+  inside: { kind: namespace_use_declaration, not: { regex: '^use\s+(function|const)\b' } }
+---
+# use Countable;   (a global name)
+id: aag-php-use-global
+language: Php
+metadata: { aa: import }
+rule:
+  kind: namespace_use_clause
+  has: { kind: name, all: [{ pattern: $SRC }, { pattern: $NAME }] }
+  not: { has: { field: alias, pattern: $_ALIAS } }
+  inside: { kind: namespace_use_declaration, not: { regex: '^use\s+(function|const)\b' } }
+---
+# use App\Support\{HasItems, Formatter as Fmt};
+id: aag-php-use-group
+language: Php
+metadata: { aa: import, form: group }
+rule:
+  kind: namespace_use_clause
+  has: { kind: name, pattern: $NAME }
+  any:
+    - not: { has: { field: alias, pattern: $_ALIAS } }
+    - has: { field: alias, pattern: $ALIAS }
+  inside:
+    kind: namespace_use_group
+    inside: { kind: namespace_use_declaration, has: { kind: namespace_name, pattern: $SRC } }
+---
+# use function App\Support\format_money;   use const App\Support\CURRENCY;
+id: aag-php-use-function
+language: Php
+metadata: { aa: import, form: function }
+rule:
+  kind: namespace_use_clause
+  has: { kind: qualified_name, pattern: $SRC, has: { kind: name, pattern: $NAME } }
+  any:
+    - not: { has: { field: alias, pattern: $_ALIAS } }
+    - has: { field: alias, pattern: $ALIAS }
+  inside: { kind: namespace_use_declaration, regex: '^use\s+(function|const)\b' }
+---
+# require_once __DIR__ . '/../Support/helpers.php';
+id: aag-php-require
+language: Php
+metadata: { aa: import, form: module }
+rule:
+  any:
+    - { kind: require_once_expression }
+    - { kind: require_expression }
+    - { kind: include_once_expression }
+    - { kind: include_expression }
+  has: { any: [{ kind: string }, { kind: encapsed_string }], pattern: $SRC, stopBy: end }
+
+# ------------------------------------------------------------------ references
+---
+id: aag-php-call
+language: Php
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: function_call_expression
+  has:
+    field: function
+    any:
+      - { kind: name, pattern: $NAME, not: { regex: '^define$' } }
+      - { kind: qualified_name, has: { kind: name, pattern: $NAME } }
+---
+id: aag-php-member-call
+language: Php
+metadata: { aa: ref, rel: calls }
+rule:
+  any: [{ kind: member_call_expression }, { kind: nullsafe_member_call_expression }]
+  all:
+    - has: { field: object, pattern: $RECV }
+    - has: { field: name, kind: name, pattern: $NAME }
+---
+# Money::of(1), self::helper(), parent::__construct(), \App\Models\Money::of(1)
+id: aag-php-scoped-call
+language: Php
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: scoped_call_expression
+  all:
+    - has: { field: name, kind: name, pattern: $NAME }
+    - has:
+        field: scope
+        any:
+          - { kind: name, pattern: $RECV }
+          - { kind: relative_scope, pattern: $RECV }
+          - { kind: qualified_name, has: { kind: name, pattern: $RECV } }
+---
+id: aag-php-new
+language: Php
+metadata: { aa: ref, rel: instantiates }
+rule:
+  kind: object_creation_expression
+  has:
+    any:
+      - { kind: name, pattern: $NAME, not: { regex: '^(self|static|parent)$' } }
+      - { kind: qualified_name, has: { kind: name, pattern: $NAME } }
+---
+# new self() / new static(): the enclosing class
+id: aag-php-new-self
+language: Php
+metadata: { aa: ref, rel: instantiates }
+rule:
+  kind: object_creation_expression
+  has: { kind: name, regex: '^(self|static)$' }
+  inside: { kind: class_declaration, stopBy: end, has: { field: name, pattern: $NAME } }
+
+# ------------------------------------------------------------------ doc comments
+---
+id: aag-php-doc
+language: Php
+metadata: { aa: doc, style: doc }
+rule: { kind: comment, regex: '^/\*\*' }

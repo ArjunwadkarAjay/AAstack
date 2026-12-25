@@ -1,0 +1,73 @@
+{
+  "name": "lodash",
+  "dist-tags": {
+    "latest": "4.18.1"
+  },
+  "repository": {
+    "url": "git+https://github.com/lodash/lodash.git",
+    "type": "git"
+  },
+  "homepage": "https://lodash.com/",
+  "bugs": {
+    "url": "https://github.com/lodash/lodash/issues"
+  },
+  "time": {
+    "created": "2012-04-23T16:37:11.912Z",
+    "modified": "2026-12-25T00:33:16.085Z",
+    "4.17.20": "2020-08-13T16:53:54.152Z",
+    "4.17.21": "2021-02-20T15:42:16.891Z",
+    "4.18.0": "2026-03-31T18:18:42.717Z",
+    "4.18.1": "2026-04-01T21:01:20.458Z"
+  },
+  "versions": {
+    "4.17.20": {
+      "name": "lodash",
+      "version": "4.17.20",
+      "repository": {
+        "url": "git+https://github.com/lodash/lodash.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/lodash/-/lodash-4.17.20.tgz",
+        "shasum": "b44a9b6297bcb698f1c51a3545a2b3b368d59c52"
+      }
+    },
+    "4.17.21": {
+      "name": "lodash",
+      "version": "4.17.21",
+      "repository": {
+        "url": "git+https://github.com/lodash/lodash.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz",
+        "shasum": "679591c564c3bffaae8454cf0b3df370c3d6911c"
+      }
+    },
+    "4.18.0": {
+      "name": "lodash",
+      "version": "4.18.0",
+      "repository": {
+        "url": "git+https://github.com/lodash/lodash.git",
+        "type": "git"
+      },
+      "deprecated": "Bad release. Please use lodash@4.17.21 instead.",
+      "dist": {
+        "tarball": "https://registry.npmjs.org/lodash/-/lodash-4.18.0.tgz",
+        "shasum": "dfd726f07ab2e39dd763de28fcf66e395c03e440"
+      }
+    },
+    "4.18.1": {
+      "name": "lodash",
+      "version": "4.18.1",
+      "repository": {
+        "url": "git+https://github.com/lodash/lodash.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/lodash/-/lodash-4.18.1.tgz",
+        "shasum": "ff2b66c1f6326d59513de2407bf881439812771c"
+      }
+    }
+  }
+}

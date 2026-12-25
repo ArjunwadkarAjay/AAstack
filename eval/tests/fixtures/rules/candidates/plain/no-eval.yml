@@ -1,0 +1,4 @@
+id: no-eval
+language: JavaScript
+rule:
+  pattern: eval($CODE)

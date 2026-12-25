@@ -1,0 +1,68 @@
+# Rust fixture (format: tests/lib/expect.jq)
+node .                                          repo
+node src/cart                                   dir
+field . packageName                             "shop"
+field . ecosystem                               "cargo"
+
+# definitions: struct, enum, trait, type alias, const, static, fields, impl methods
+node src/money.rs::Money                        struct
+node src/money.rs::Money.amount                 field
+node src/money.rs::Money.new                    method
+node src/money.rs::Money.fmt                    method
+node src/money.rs::Priced                       trait
+node src/money.rs::Priced.price                 method
+node src/money.rs::Priced.is_free               method
+node src/money.rs::CENTS_PER_UNIT               constant
+node src/money.rs::ROUNDINGS                    variable
+node src/money.rs::format_cents                 function
+node src/cart/mod.rs::Cart                      struct
+node src/cart/mod.rs::Cart.price                method
+node src/cart/mod.rs::CartError                 enum
+node src/cart/mod.rs::Sku                       type
+node src/cart/line.rs::Line.sku                 field
+node src/main.rs::main                          function
+nonode src/main.rs::basket                      # locals are not nodes
+field src/money.rs::Money.new parent            "src/money.rs::Money"
+
+# visibility (pub, trait members) and /// docs
+field src/money.rs::Money exported true
+field src/money.rs::Money.amount exported false
+field src/money.rs::Money.rounded exported false
+field src/money.rs::round_cents exported false
+field src/money.rs::Priced.price exported true
+field src/cart/line.rs::Line.sku exported true
+field src/money.rs::Money doc true
+field src/money.rs::Priced.price doc true
+field src/main.rs::checkout doc true
+field src/money.rs::Money.new doc false
+
+# imports: mod declarations, use paths, use lists, crates from Cargo.toml
+edge imports src/main.rs src/cart/mod.rs resolved
+edge imports src/main.rs src/money.rs resolved
+edge imports src/cart/mod.rs src/cart/line.rs resolved
+edge imports src/cart/line.rs src/money.rs resolved
+edge imports src/main.rs ext:cargo/serde_json external
+field ext:cargo/serde_json purl "pkg:cargo/serde_json"
+edge depends_on . ext:cargo/serde_json manifest
+edge depends_on . ext:cargo/pretty_assertions manifest
+nonode ext:cargo/serde-json
+
+# calls, struct literals, trait implementations
+edge calls src/main.rs::main src/main.rs::checkout local
+edge calls src/main.rs::main src/cart/mod.rs::Cart.new import
+edge calls src/main.rs::main src/money.rs::format_cents import
+edge calls src/main.rs::main ext:cargo/serde_json external
+edge calls src/main.rs::main src/money.rs::Priced.is_free unique
+edge calls src/cart/mod.rs::Cart.add src/cart/line.rs::Line.new import
+edge calls src/cart/line.rs::Line.total src/money.rs::Money.new import
+edge calls src/money.rs::Money.rounded src/money.rs::round_cents local
+edge calls src/money.rs::Priced.is_free src/money.rs::Priced.price local
+edge calls src/money.rs::Money.plus src/money.rs::Money.new unique
+edge instantiates src/cart/mod.rs::Cart.new src/cart/mod.rs::Cart local
+edge implements src/cart/mod.rs::Cart src/money.rs::Priced import
+field src/cart/mod.rs::Cart externalBases ["Display"]
+field src/money.rs::Priced externalBases ["Display"]
+# KNOWN GAP: `self.x()` / `Self::x()` inside impl blocks: graph.jq finds the enclosing class by span,
+# and impl methods have no classlike span around them (the impl is not a node).
+# edge calls src/cart/mod.rs::Cart.price src/cart/mod.rs::Cart.subtotal local
+# edge calls src/money.rs::Money.rounded src/money.rs::Money.new local

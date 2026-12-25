@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aastack.dev/schema/aastack.review.v1.schema.json",
+  "title": "aastack proposal review",
+  "description": "Decisions on the changes of one proposal, saved by the graph viewer (A accepts, X rejects, C comments) as docs/proposals/<id>.review.json. propose-md shows them next to each change.",
+  "type": "object",
+  "required": ["format", "proposal", "reviewed", "decisions"],
+  "properties": {
+    "format": { "const": "aastack.review/v1" },
+    "proposal": { "type": "string", "pattern": "^P-[0-9]{4,}$", "description": "Id of the reviewed proposal." },
+    "reviewer": { "type": "string", "description": "Who reviewed it." },
+    "reviewed": { "type": "string", "format": "date-time", "description": "When the review was saved (ISO 8601)." },
+    "decisions": {
+      "type": "array",
+      "description": "One decision per reviewed change; changes without one are undecided.",
+      "items": {
+        "type": "object",
+        "required": ["seq", "decision"],
+        "properties": {
+          "seq": { "type": "integer", "minimum": 1, "description": "seq of the change in the proposal." },
+          "decision": { "enum": ["accept", "reject", "comment"] },
+          "comment": { "type": "string", "description": "Why, or what to change. Expected for reject and comment." }
+        },
+        "additionalProperties": false
+      }
+    },
+    "summary": { "type": "string", "description": "Overall verdict or the conditions for acceptance." }
+  },
+  "additionalProperties": false
+}

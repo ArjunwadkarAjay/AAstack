@@ -1,0 +1,346 @@
+# AAstack graph pack: TypeScript (also expanded to Tsx and JavaScript).
+# aa-also: Tsx JavaScript
+#
+# Every document is a plain ast-grep rule. `metadata` says what a match adds to the graph:
+#   aa: def     a definition      (kind: class|interface|enum|type|function|method|field|variable|constant)
+#   aa: ref     a reference       (rel: calls|instantiates|renders)
+#   aa: import  an import         ($SRC source, $NAME imported name, $ALIAS local name)
+#   aa: base    a base type       (rel: extends|implements, $NAME base name)
+#   aa: export  an exported name  ($NAME)
+#   aa: doc     a doc comment     (style: doc|line)
+# Captures: $NAME, $RECV (receiver of a member call), $SRC, $ALIAS.
+# graph-build.sh copies this pack for each `aa-also` language and drops the rules whose
+# node kinds do not exist in that grammar, so keep one node kind per rule where grammars differ.
+
+# ------------------------------------------------------------------ definitions
+id: aag-ts-class
+language: TypeScript
+metadata: { aa: def, kind: class }
+rule: { kind: class_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-ts-abstract-class
+language: TypeScript
+metadata: { aa: def, kind: class }
+rule: { kind: abstract_class_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-ts-interface
+language: TypeScript
+metadata: { aa: def, kind: interface }
+rule: { kind: interface_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-ts-enum
+language: TypeScript
+metadata: { aa: def, kind: enum }
+rule: { kind: enum_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-ts-type-alias
+language: TypeScript
+metadata: { aa: def, kind: type }
+rule: { kind: type_alias_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-ts-function
+language: TypeScript
+metadata: { aa: def, kind: function }
+rule: { kind: function_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-ts-generator
+language: TypeScript
+metadata: { aa: def, kind: function }
+rule: { kind: generator_function_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-ts-method
+language: TypeScript
+metadata: { aa: def, kind: method }
+rule: { kind: method_definition, has: { field: name, pattern: $NAME } }
+---
+id: aag-ts-method-signature
+language: TypeScript
+metadata: { aa: def, kind: method }
+rule: { kind: method_signature, has: { field: name, pattern: $NAME } }
+---
+id: aag-ts-abstract-method
+language: TypeScript
+metadata: { aa: def, kind: method }
+rule: { kind: abstract_method_signature, has: { field: name, pattern: $NAME } }
+---
+id: aag-ts-field
+language: TypeScript
+metadata: { aa: def, kind: field }
+rule: { kind: public_field_definition, has: { field: name, pattern: $NAME } }
+---
+id: aag-ts-js-field
+language: TypeScript
+metadata: { aa: def, kind: field }
+rule: { kind: field_definition, has: { field: property, pattern: $NAME } }
+---
+id: aag-ts-property-signature
+language: TypeScript
+metadata: { aa: def, kind: field }
+rule:
+  kind: property_signature
+  has: { field: name, pattern: $NAME }
+  inside: { kind: interface_body }
+---
+id: aag-ts-arrow-function
+language: TypeScript
+metadata: { aa: def, kind: function }
+rule:
+  kind: variable_declarator
+  all:
+    - has: { field: name, kind: identifier, pattern: $NAME }
+    - has: { field: value, kind: arrow_function }
+---
+id: aag-ts-function-expression
+language: TypeScript
+metadata: { aa: def, kind: function }
+rule:
+  kind: variable_declarator
+  all:
+    - has: { field: name, kind: identifier, pattern: $NAME }
+    - has: { field: value, kind: function_expression }
+---
+id: aag-ts-module-constant
+language: TypeScript
+metadata: { aa: def, kind: constant }
+rule:
+  kind: variable_declarator
+  has: { field: name, kind: identifier, pattern: $NAME }
+  not: { has: { field: value, any: [{ kind: arrow_function }, { kind: function_expression }] } }
+  inside:
+    kind: lexical_declaration
+    regex: '^const\b'
+    inside: { any: [{ kind: program }, { kind: export_statement, inside: { kind: program } }] }
+---
+id: aag-ts-module-variable
+language: TypeScript
+metadata: { aa: def, kind: variable }
+rule:
+  kind: variable_declarator
+  has: { field: name, kind: identifier, pattern: $NAME }
+  not: { has: { field: value, any: [{ kind: arrow_function }, { kind: function_expression }] } }
+  inside:
+    any: [{ kind: lexical_declaration, regex: '^let\b' }, { kind: variable_declaration }]
+    inside: { any: [{ kind: program }, { kind: export_statement, inside: { kind: program } }] }
+
+# ------------------------------------------------------------------ exports
+---
+id: aag-ts-export-declaration
+language: TypeScript
+metadata: { aa: export }
+rule:
+  kind: export_statement
+  has: { field: declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-ts-export-variable
+language: TypeScript
+metadata: { aa: export }
+rule:
+  kind: variable_declarator
+  has: { field: name, kind: identifier, pattern: $NAME }
+  inside: { kind: lexical_declaration, inside: { kind: export_statement } }
+---
+id: aag-ts-export-specifier
+language: TypeScript
+metadata: { aa: export }
+rule:
+  kind: export_specifier
+  has: { field: name, pattern: $NAME }
+  not: { inside: { kind: export_statement, has: { field: source, kind: string } , stopBy: end } }
+
+# ------------------------------------------------------------------ base types
+---
+id: aag-ts-extends
+language: TypeScript
+metadata: { aa: base, rel: extends }
+rule:
+  any: [{ kind: identifier }, { kind: type_identifier }]
+  pattern: $NAME
+  inside: { kind: extends_clause, stopBy: end }
+---
+id: aag-ts-js-heritage
+language: TypeScript
+metadata: { aa: base, rel: extends }
+rule:
+  kind: identifier
+  pattern: $NAME
+  inside: { kind: class_heritage }
+---
+id: aag-ts-interface-extends
+language: TypeScript
+metadata: { aa: base, rel: extends }
+rule:
+  kind: type_identifier
+  pattern: $NAME
+  inside: { kind: extends_type_clause }
+---
+id: aag-ts-implements
+language: TypeScript
+metadata: { aa: base, rel: implements }
+rule:
+  kind: type_identifier
+  pattern: $NAME
+  inside: { kind: implements_clause }
+
+# ------------------------------------------------------------------ imports
+---
+id: aag-ts-import-named
+language: TypeScript
+metadata: { aa: import }
+rule:
+  kind: import_specifier
+  has: { field: name, pattern: $NAME }
+  not: { has: { field: alias, pattern: $_ALIAS } }
+  inside: { kind: import_statement, stopBy: end, has: { field: source, pattern: $SRC } }
+---
+id: aag-ts-import-alias
+language: TypeScript
+metadata: { aa: import }
+rule:
+  kind: import_specifier
+  all: [{ has: { field: name, pattern: $NAME } }, { has: { field: alias, pattern: $ALIAS } }]
+  inside: { kind: import_statement, stopBy: end, has: { field: source, pattern: $SRC } }
+---
+id: aag-ts-import-default
+language: TypeScript
+metadata: { aa: import, form: default }
+rule:
+  kind: identifier
+  pattern: $ALIAS
+  inside: { kind: import_clause, inside: { kind: import_statement, has: { field: source, pattern: $SRC } } }
+---
+id: aag-ts-import-namespace
+language: TypeScript
+metadata: { aa: import, form: namespace }
+rule:
+  kind: identifier
+  pattern: $ALIAS
+  inside: { kind: namespace_import, inside: { kind: import_clause, inside: { kind: import_statement, has: { field: source, pattern: $SRC } } } }
+---
+id: aag-ts-import-side-effect
+language: TypeScript
+metadata: { aa: import, form: module }
+rule:
+  kind: import_statement
+  has: { field: source, pattern: $SRC }
+  not: { has: { kind: import_clause } }
+---
+id: aag-ts-reexport
+language: TypeScript
+metadata: { aa: import, form: module }
+rule: { kind: export_statement, has: { field: source, pattern: $SRC } }
+---
+id: aag-ts-require
+language: TypeScript
+metadata: { aa: import, form: namespace }
+rule:
+  kind: variable_declarator
+  all:
+    - has: { field: name, kind: identifier, pattern: $ALIAS }
+    - has:
+        field: value
+        kind: call_expression
+        all:
+          - has: { field: function, regex: '^require$' }
+          - has: { field: arguments, has: { kind: string, pattern: $SRC } }
+---
+id: aag-ts-dynamic-import
+language: TypeScript
+metadata: { aa: import, form: module }
+rule:
+  kind: call_expression
+  all:
+    - has: { field: function, kind: import }
+    - has: { field: arguments, has: { kind: string, pattern: $SRC } }
+
+# ------------------------------------------------------------------ references
+---
+id: aag-ts-call
+language: TypeScript
+metadata: { aa: ref, rel: calls }
+rule: { kind: call_expression, has: { field: function, kind: identifier, pattern: $NAME } }
+---
+id: aag-ts-member-call
+language: TypeScript
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  has:
+    field: function
+    kind: member_expression
+    all: [{ has: { field: object, pattern: $RECV } }, { has: { field: property, pattern: $NAME } }]
+---
+id: aag-ts-new
+language: TypeScript
+metadata: { aa: ref, rel: instantiates }
+rule: { kind: new_expression, has: { field: constructor, kind: identifier, pattern: $NAME } }
+---
+id: aag-ts-new-member
+language: TypeScript
+metadata: { aa: ref, rel: instantiates }
+rule:
+  kind: new_expression
+  has:
+    field: constructor
+    kind: member_expression
+    all: [{ has: { field: object, pattern: $RECV } }, { has: { field: property, pattern: $NAME } }]
+---
+id: aag-ts-jsx-element
+language: TypeScript
+metadata: { aa: ref, rel: renders }
+rule:
+  kind: jsx_opening_element
+  has: { field: name, kind: identifier, regex: '^[A-Z]', pattern: $NAME }
+---
+id: aag-ts-jsx-self-closing
+language: TypeScript
+metadata: { aa: ref, rel: renders }
+rule:
+  kind: jsx_self_closing_element
+  has: { field: name, kind: identifier, regex: '^[A-Z]', pattern: $NAME }
+
+# ------------------------------------------------------------------ doc comments
+---
+id: aag-ts-doc
+language: TypeScript
+metadata: { aa: doc, style: doc }
+rule: { kind: comment, regex: '^/\*\*' }
+---
+# const { a, b: c } = require('x')  -> named imports a, b
+id: aag-ts-require-named
+language: TypeScript
+metadata: { aa: import, form: named }
+rule:
+  any:
+    - kind: shorthand_property_identifier_pattern
+      pattern: $NAME
+    - kind: pair_pattern
+      has: { field: key, pattern: $NAME }
+  inside:
+    kind: object_pattern
+    inside:
+      kind: variable_declarator
+      has:
+        field: value
+        kind: call_expression
+        all:
+          - has: { field: function, regex: '^require$' }
+          - has: { field: arguments, has: { kind: string, pattern: $SRC } }
+---
+# module.exports = { a, b: impl }  /  exports.a = ...  (CommonJS exports)
+id: aag-ts-cjs-export
+language: TypeScript
+metadata: { aa: export }
+rule:
+  any:
+    - kind: shorthand_property_identifier
+      pattern: $NAME
+      inside:
+        kind: object
+        inside: { kind: assignment_expression, has: { field: left, regex: '^(module\.)?exports$' } }
+    - kind: pair
+      has: { field: value, kind: identifier, pattern: $NAME }
+      inside:
+        kind: object
+        inside: { kind: assignment_expression, has: { field: left, regex: '^(module\.)?exports$' } }
+    - kind: assignment_expression
+      has: { field: left, kind: member_expression, regex: '^(module\.)?exports\.', has: { field: property, pattern: $NAME } }

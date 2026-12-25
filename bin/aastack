@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# aastack — command-line entry point of AAstack.
+#
+# Usage: aastack <group> <verb> [args...]     run skills/aa-<skill>/scripts/<group>-<verb>.sh
+#        aastack <group>                      list the verbs of a group
+#        aastack init [options]               set up AAstack in the current repository
+#        aastack ci [--format text|github]    run every check that applies (rules, docs, graph, proposals)
+#        aastack doctor                       check required and optional tools
+#        aastack where                        print the AAstack installation directory
+#        aastack version | help
+#
+# Groups: sg (aa-structure: ast-grep rules), docs (aa-docs), graph (aa-graph),
+#         propose (aa-propose), vapt (aa-vapt). Aliases: rules/structure = sg, security = vapt.
+set -eo pipefail
+
+# Resolve symlinks by hand (no readlink -f on macOS bash 3.2 systems).
+src="${BASH_SOURCE[0]}"
+while [[ -L "$src" ]]; do
+  dir=$(cd -P "$(dirname "$src")" && pwd)
+  src=$(readlink "$src")
+  [[ "$src" == /* ]] || src="$dir/$src"
+done
+AA_HOME=$(cd -P "$(dirname "$src")/.." && pwd)
+export AA_HOME
+# shellcheck source=../lib/common.sh
+. "$AA_HOME/lib/common.sh"
+
+skill_of() {
+  case "$1" in
+    sg|rules|structure) echo aa-structure ;;
+    docs|doc) echo aa-docs ;;
+    graph) echo aa-graph ;;
+    propose|proposal|proposals) echo aa-propose ;;
+    vapt|security) echo aa-vapt ;;
+    *) return 1 ;;
+  esac
+}
+prefix_of() {
+  case "$1" in
+    rules|structure) echo sg ;; doc) echo docs ;; proposal|proposals) echo propose ;; security) echo vapt ;;
+    *) echo "$1" ;;
+  esac
+}
+# One-line description of a script: its first "# name — text" comment.
+describe() { awk 'NR > 1 && /^#/ { sub(/^#[ \t]*/, ""); sub(/^[^ ]+\.sh[ \t]*(—|-)+[ \t]*/, ""); print; exit }' "$1"; }
+
+list_group() {
+  local prefix="$1" skill f verb
+  skill=$(skill_of "$prefix") || return 1
+  printf '%s (%s)\n' "$prefix" "$skill"
+  for f in "$AA_HOME/skills/$skill/scripts/$prefix"-*.sh; do
+    [[ -f "$f" ]] || continue
+    verb=$(basename "$f" .sh); verb=${verb#"$prefix"-}
+    printf '  %-12s %s\n' "$verb" "$(describe "$f")"
+  done
+}
+
+usage() {
+  sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+  echo
+  for g in sg docs graph propose vapt; do list_group "$g"; done
+}
+
+doctor() {
+  local bad=0 v
+  row() { printf '  %-10s %-9s %s\n' "$1" "$2" "$3"; }
+  echo "AAstack $AA_VERSION at $AA_HOME"
+  echo "required:"
+  row bash ok "$BASH_VERSION"
+  for c in git jq awk sed grep sort xargs mktemp; do
+    if command -v "$c" >/dev/null 2>&1; then
+      v=""; [[ "$c" == jq ]] && v=$(jq --version 2>/dev/null)
+      [[ "$c" == git ]] && v=$(git --version 2>/dev/null)
+      row "$c" ok "$v"
+    else row "$c" MISSING ""; bad=1; fi
+  done
+  if command -v ast-grep >/dev/null 2>&1; then row ast-grep ok "$(ast-grep --version 2>/dev/null)"
+  elif command -v sg >/dev/null 2>&1 && sg --version 2>/dev/null | grep -qi ast-grep; then row ast-grep ok "$(sg --version) (as sg)"
+  elif [[ -n "${AA_SG_BIN:-}" ]]; then row ast-grep ok "AA_SG_BIN=$AA_SG_BIN"
+  else row ast-grep MISSING "npm i -g @ast-grep/cli | pip install ast-grep-cli | brew install ast-grep | cargo install ast-grep --locked"; bad=1; fi
+  echo "optional:"
+  for c in curl trivy syft python3 node docker claude; do
+    if command -v "$c" >/dev/null 2>&1; then row "$c" ok "$("$c" --version 2>/dev/null | head -n 1)"
+    else
+      case "$c" in
+        curl) v="aa-vapt registry lookups" ;; trivy) v="aa-vapt scans: aastack vapt install" ;;
+        syft) v="alternative SBOM generator" ;; python3) v="aastack graph serve, eval harness" ;;
+        node) v="viewer tests (playwright)" ;; docker) v="SWE-bench evaluation" ;; claude) v="eval harness agent runs" ;;
+      esac
+      row "$c" "-" "$v"
+    fi
+  done
+  ((bad == 0)) && aa_ok "ready" || aa_die "install the missing required tools"
+}
+
+run_if() { # run_if <script> args... — run an AAstack script when it exists
+  local s="$AA_HOME/$1"; shift
+  [[ -x "$s" || -f "$s" ]] || { aa_warn "not installed: $s"; return 0; }
+  bash "$s" "$@"
+}
+
+init() {
+  local packs="hygiene" docs=true graph=true
+  while (($#)); do
+    case "$1" in
+      --rules) packs="$2"; shift 2 ;;
+      --no-rules) packs=""; shift ;;
+      --no-docs) docs=false; shift ;;
+      --no-graph) graph=false; shift ;;
+      -h|--help)
+        cat <<'EOF'
+Usage: aastack init [--rules PACK[,PACK]|--no-rules] [--no-docs] [--no-graph]
+Sets up the current repository:
+  rules  sgconfig.yml + .aastack/rules from the library packs (default: hygiene)
+  docs   docs/ skeleton (terms, C4 L1/L2, techstack, architecture, testcases, app-flows/, ears/)
+  graph  .aastack/out/graph.json (code graph; .aastack/out/ is git-ignored)
+Nothing is overwritten. Next: add domains with `aastack docs add-domain`, then `aastack ci`.
+EOF
+        return 0 ;;
+      *) aa_die "unknown option: $1" ;;
+    esac
+  done
+  local root; root=$(aa_root .)
+  cd "$root"
+  if [[ -n "$packs" ]]; then aa_info "rules: $packs"; run_if skills/aa-structure/scripts/sg-init.sh --with "$packs"; fi
+  if $docs; then aa_info "docs"; run_if skills/aa-docs/scripts/docs-init.sh; fi
+  if $graph; then aa_info "graph"; run_if skills/aa-graph/scripts/graph-build.sh "$root" >/dev/null; fi
+  if [[ -f .gitignore ]] && grep -qxF '.aastack/out/' .gitignore; then :; else printf '.aastack/out/\n' >> .gitignore; fi
+  aa_ok "AAstack is set up in $root"
+}
+
+# The CI gate: every check that applies to this repository. Exit 1 if any fails.
+ci() {
+  local fmt=text failed=0 root
+  while (($#)); do
+    case "$1" in
+      --format) fmt="$2"; shift 2 ;;
+      -h|--help) echo "Usage: aastack ci [--format text|github]"; return 0 ;;
+      *) aa_die "unknown option: $1" ;;
+    esac
+  done
+  root=$(aa_root .); cd "$root"
+  step() { printf '== %s\n' "$1" >&2; }
+  if [[ -f sgconfig.yml ]]; then
+    step "rules (aa-structure)"
+    if [[ -f .aastack/baseline.json ]]; then run_if skills/aa-structure/scripts/sg-check.sh --baseline check --format "$fmt" || failed=$((failed + 1))
+    else run_if skills/aa-structure/scripts/sg-check.sh --format "$fmt" || failed=$((failed + 1)); fi
+  fi
+  if [[ -d docs ]] && [[ -f docs/terms.md ]]; then
+    step "graph (aa-graph)"; run_if skills/aa-graph/scripts/graph-build.sh "$root" --quiet >/dev/null || failed=$((failed + 1))
+    step "docs (aa-docs)"; run_if skills/aa-docs/scripts/docs-check.sh --format "$fmt" || failed=$((failed + 1))
+  else
+    step "graph (aa-graph)"; run_if skills/aa-graph/scripts/graph-build.sh "$root" --quiet >/dev/null || failed=$((failed + 1))
+  fi
+  if [[ -f .aastack/layers.json ]]; then
+    step "architecture (aa-graph)"; run_if skills/aa-graph/scripts/graph-check.sh --format "$fmt" || failed=$((failed + 1))
+  fi
+  if compgen -G "docs/proposals/*.json" >/dev/null; then
+    step "proposals (aa-propose)"
+    for p in docs/proposals/*.json; do
+      case "$p" in *.review.json) continue ;; esac
+      run_if skills/aa-propose/scripts/propose-validate.sh "$p" || failed=$((failed + 1))
+    done
+  fi
+  ((failed == 0)) && aa_ok "aastack ci: all checks passed" || aa_die "aastack ci: $failed check(s) failed"
+}
+
+cmd="${1:-help}"; (($#)) && shift
+case "$cmd" in
+  help|-h|--help) usage ;;
+  version|--version|-V) echo "aastack $AA_VERSION" ;;
+  where|home) echo "$AA_HOME" ;;
+  doctor) doctor ;;
+  init) init "$@" ;;
+  ci) ci "$@" ;;
+  *)
+    skill=$(skill_of "$cmd") || aa_die "unknown command: $cmd (run: aastack help)"
+    prefix=$(prefix_of "$cmd")
+    if (($# == 0)) || [[ "$1" == -h || "$1" == --help || "$1" == help ]]; then list_group "$prefix"; exit 0; fi
+    verb="$1"; shift
+    script="$AA_HOME/skills/$skill/scripts/$prefix-$verb.sh"
+    [[ -f "$script" ]] || { list_group "$prefix" >&2; aa_die "unknown verb: $prefix $verb"; }
+    exec bash "$script" "$@"
+    ;;
+esac

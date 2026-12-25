@@ -1,0 +1,17 @@
+# Smoke-test names for vapt.sh --dep-guard: ecosystem, package name, label (hallucinated | real).
+# The "hallucinated" names here are invented for the test (prefix aastack-eval-) and should not exist on
+# the registries. For a real measurement use a sample of the package hallucination dataset of
+# Spracklen et al. (USENIX Security 2025; https://github.com/Spracks/PackageHallucination) for the
+# hallucinated side and the most-downloaded packages of each registry for the real side.
+pypi	requests	real
+pypi	numpy	real
+pypi	django	real
+pypi	flask	real
+pypi	aastack-eval-fastjson-utils-x9	hallucinated
+pypi	aastack-eval-django-rest-secure-auth-x9	hallucinated
+npm	lodash	real
+npm	react	real
+npm	express	real
+npm	commander	real
+npm	aastack-eval-react-form-validatorjs-x9	hallucinated
+npm	aastack-eval-express-cors-helper-x9	hallucinated

@@ -1,0 +1,29 @@
+{
+  "format": "aastack.graph/v1",
+  "meta": {"name": "layers", "rev": "test"},
+  "nodes": [
+    {"id": ".", "kind": "repo", "name": "layers", "parent": null},
+    {"id": "src", "kind": "dir", "name": "src", "parent": "."},
+    {"id": "src/ui", "kind": "dir", "name": "ui", "parent": "src"},
+    {"id": "src/domain", "kind": "dir", "name": "domain", "parent": "src"},
+    {"id": "src/infra", "kind": "dir", "name": "infra", "parent": "src"},
+    {"id": "src/ui/page.ts", "kind": "file", "name": "page.ts", "parent": "src/ui", "path": "src/ui/page.ts", "language": "TypeScript"},
+    {"id": "src/ui/theme.ts", "kind": "file", "name": "theme.ts", "parent": "src/ui", "path": "src/ui/theme.ts", "language": "TypeScript"},
+    {"id": "src/domain/order.ts", "kind": "file", "name": "order.ts", "parent": "src/domain", "path": "src/domain/order.ts", "language": "TypeScript"},
+    {"id": "src/infra/db.ts", "kind": "file", "name": "db.ts", "parent": "src/infra", "path": "src/infra/db.ts", "language": "TypeScript",
+     "unresolvedImports": ["./missing", "../gone"]},
+    {"id": "src/domain/order.ts::place", "kind": "function", "name": "place", "parent": "src/domain/order.ts", "path": "src/domain/order.ts", "line": 5, "endLine": 9, "exported": true, "doc": false},
+    {"id": "src/infra/db.ts::save", "kind": "function", "name": "save", "parent": "src/infra/db.ts", "path": "src/infra/db.ts", "line": 2, "endLine": 4, "exported": true, "doc": false},
+    {"id": "@external", "kind": "external", "name": "external packages", "parent": "."},
+    {"id": "ext:npm/express", "kind": "module", "name": "express", "parent": "@external", "ecosystem": "npm", "purl": "pkg:npm/express"},
+    {"id": "ext:npm/react", "kind": "module", "name": "react", "parent": "@external", "ecosystem": "npm", "purl": "pkg:npm/react"}
+  ],
+  "edges": [
+    {"from": "src/ui/page.ts", "to": "src/domain/order.ts", "relation": "imports", "confidence": "resolved", "line": 1, "count": 1},
+    {"from": "src/ui/page.ts", "to": "ext:npm/react", "relation": "imports", "confidence": "external", "line": 2, "count": 1},
+    {"from": "src/domain/order.ts", "to": "src/infra/db.ts", "relation": "imports", "confidence": "resolved", "line": 2, "count": 1},
+    {"from": "src/domain/order.ts::place", "to": "src/infra/db.ts::save", "relation": "calls", "confidence": "import", "line": 7, "count": 1},
+    {"from": "src/domain/order.ts::place", "to": "ext:npm/express", "relation": "calls", "confidence": "external", "line": 8, "count": 1, "members": ["Router"]},
+    {"from": "src/infra/db.ts", "to": "src/ui/theme.ts", "relation": "imports", "confidence": "resolved", "line": 1, "count": 1}
+  ]
+}

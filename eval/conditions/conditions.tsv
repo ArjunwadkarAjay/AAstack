@@ -1,0 +1,12 @@
+# Experimental conditions. Tab-separated: name, skills copied into the plugin dir ("-" = no plugin),
+# hook (yes = hooks/ is shipped, so the edit hook runs), setup steps prepare-task runs
+# (rules = sg-init --all, graph = graph-build, docs = docs-init; "-" = none), description.
+# Prompt text for each condition lives in <name>.md next to this file.
+baseline	-	no	-	Vanilla agent: no plugin, no setup, no extra instructions.
+aastack	aa-structure,aa-docs,aa-graph,aa-propose,aa-vapt	yes	rules,graph	Full AAstack: every skill, the edit hook, the rule library installed, the code graph prebuilt.
+aastack-graph	aa-graph	no	graph	Ablation: code graph and graph queries only.
+aastack-rules	aa-structure	yes	rules	Ablation: structural rules and the edit hook only.
+aastack-docs	aa-docs,aa-graph	no	graph,docs	Ablation: intent docs (docs-init) plus the graph that docs-check uses for citations.
+aastack-propose	aa-propose,aa-graph	no	graph	Ablation: proposal-first workflow (LLD + PDL, then propose-check conformance).
+aastack-vapt	aa-vapt	no	-	Ablation: dependency security only (Trivy SBOM, advisories, minimal fix plan); for VAPT tasks.
+aastack-placebo	-	no	-	Control: no plugin; a neutral note about as long as aastack.md, to separate "more context" from "useful tools".

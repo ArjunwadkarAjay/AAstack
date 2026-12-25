@@ -1,0 +1,68 @@
+# C# fixture (format: tests/lib/expect.jq)
+node .                                          repo
+node src/Models                                 dir
+field . packageName                             "Shop"
+field . ecosystem                               "nuget"
+
+# definitions: struct, class, record, interface, enum, delegate, nested type, members
+node src/Models/Money.cs::Money                 struct
+node src/Models/Money.cs::Money.Scale           constant
+node src/Models/Money.cs::Money.Zero            constant
+node src/Models/Money.cs::Money._cents          field
+node src/Models/Money.cs::Money.Money           method
+node src/Models/Money.cs::Money.Cents           field
+node src/Models/Money.cs::MoneyMath.Round       method
+node src/Models/Cart.cs::IPriced                interface
+node src/Models/Cart.cs::IPriced.Total          method
+node src/Models/Cart.cs::Entity.Id              field
+node src/Models/Cart.cs::Cart.Line              class
+node src/Models/Cart.cs::Cart.Line.Sku          field
+node src/Models/Cart.cs::Cart.State             enum
+node src/Services/TaxRates.cs::PriceFilter      type
+node src/Services/TaxRates.cs::TaxRule          class
+node src/Services/TaxRates.cs::TaxRates.For     method
+nonode src/Models/Money.cs::Shop                # namespaces are not definitions
+nonode src/Services/Checkout.cs::Checkout.Run.total
+
+# visibility (public) and /// docs
+field src/Models/Money.cs::Money exported true
+field src/Models/Money.cs::Money._cents exported false
+field src/Models/Money.cs::MoneyMath.Clamp exported false
+field src/Models/Cart.cs::Cart.Touch exported false
+field src/Models/Cart.cs::IPriced.Total exported true
+field src/Services/TaxRates.cs::TaxRates exported false
+field src/Models/Money.cs::Money doc true
+field src/Models/Money.cs::MoneyMath.Round doc true
+field src/Services/TaxRates.cs::PriceFilter doc true
+field src/Models/Money.cs::Money.Plus doc false
+
+# imports: namespace (directory), type alias (file), packages from the .csproj
+edge imports src/Services/Checkout.cs src/Models resolved
+edge imports src/Services/Checkout.cs src/Models/Money.cs resolved
+edge imports src/Services/Checkout.cs ext:nuget/Newtonsoft.Json external
+edge imports src/Services/Checkout.cs ext:nuget/Serilog external
+field ext:nuget/Newtonsoft.Json purl "pkg:nuget/Newtonsoft.Json"
+edge depends_on . ext:nuget/Newtonsoft.Json manifest
+nonode ext:nuget/Newtonsoft
+nonode ext:nuget/Shop
+
+# calls, instantiation, inheritance
+edge calls src/Models/Cart.cs::Cart.Add src/Models/Cart.cs::Cart.Touch local
+edge calls src/Models/Cart.cs::Cart.Touch src/Models/Cart.cs::Cart.Count local
+edge instantiates src/Models/Cart.cs::Cart.Add src/Models/Cart.cs::Cart.Line local
+edge calls src/Models/Money.cs::MoneyMath.Round src/Models/Money.cs::MoneyMath.Clamp local
+edge calls src/Models/Cart.cs::Cart.Total src/Models/Money.cs::MoneyMath.Round unique
+edge calls src/Models/Cart.cs::Cart.Total src/Models/Money.cs::Money.Plus unique
+edge calls src/Services/Checkout.cs::Checkout.Run src/Models/Money.cs::MoneyMath.Round import
+edge instantiates src/Services/Checkout.cs::Checkout.Run src/Models/Money.cs::Money import
+edge calls src/Services/Checkout.cs::Checkout.Run src/Services/TaxRates.cs::TaxRates.For unique
+edge calls src/Services/Checkout.cs::Checkout.Run ext:nuget/Newtonsoft.Json external
+edge calls src/Services/TaxRates.cs::TaxRates.Default src/Services/TaxRates.cs::TaxRates.For local
+edge instantiates src/Services/TaxRates.cs::TaxRates.Default src/Services/TaxRates.cs::TaxRule local
+edge extends src/Models/Cart.cs::Cart src/Models/Cart.cs::Entity local
+edge implements src/Models/Cart.cs::Cart src/Models/Cart.cs::IPriced local
+field src/Models/Money.cs::Money externalBases ["IEquatable<Money>"]
+# KNOWN GAP: `using Shop.Models;` resolves to a directory, and only file targets make names visible
+# unqualified ($importedFiles in graph.jq), so `new Cart()` in Checkout is `unique`, not `import`.
+# edge instantiates src/Services/Checkout.cs::Checkout._cart src/Models/Cart.cs::Cart import
+edge instantiates src/Services/Checkout.cs::Checkout._cart src/Models/Cart.cs::Cart unique

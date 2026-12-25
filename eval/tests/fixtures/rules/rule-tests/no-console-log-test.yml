@@ -1,0 +1,7 @@
+id: no-console-log
+valid:
+  - logger.info('ready')
+  - console.error('boom')
+invalid:
+  - console.log('debug')
+  - console.log(a, b)

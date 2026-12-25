@@ -1,0 +1,205 @@
+{
+  "name": "body-parser",
+  "dist-tags": {
+    "next": "2.1.0",
+    "latest": "2.4.0",
+    "latest-1.x": "1.20.9"
+  },
+  "repository": {
+    "url": "git+https://github.com/expressjs/body-parser.git",
+    "type": "git"
+  },
+  "homepage": "https://github.com/expressjs/body-parser#readme",
+  "bugs": {
+    "url": "https://github.com/expressjs/body-parser/issues"
+  },
+  "time": {
+    "created": "2014-01-06T08:25:15.060Z",
+    "modified": "2026-10-22T11:39:39.132Z",
+    "1.19.0": "2019-04-26T03:31:23.981Z",
+    "1.19.1": "2021-12-10T19:52:02.512Z",
+    "1.19.2": "2022-02-16T03:44:29.831Z",
+    "1.20.0": "2022-04-03T01:04:16.807Z",
+    "1.20.1": "2022-10-06T14:00:26.699Z",
+    "1.20.2": "2023-02-22T01:36:59.027Z",
+    "1.20.3": "2024-09-09T23:15:19.538Z"
+  },
+  "versions": {
+    "1.19.0": {
+      "name": "body-parser",
+      "version": "1.19.0",
+      "dependencies": {
+        "qs": "6.7.0",
+        "depd": "~1.1.2",
+        "bytes": "3.1.0",
+        "debug": "2.6.9",
+        "type-is": "~1.6.17",
+        "raw-body": "2.4.0",
+        "iconv-lite": "0.4.24",
+        "http-errors": "1.7.2",
+        "on-finished": "~2.3.0",
+        "content-type": "~1.0.4"
+      },
+      "repository": {
+        "url": "git+https://github.com/expressjs/body-parser.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/body-parser/-/body-parser-1.19.0.tgz",
+        "shasum": "96b2709e57c9c4e09a6fd66a8fd979844f69f08a"
+      }
+    },
+    "1.19.1": {
+      "name": "body-parser",
+      "version": "1.19.1",
+      "dependencies": {
+        "qs": "6.9.6",
+        "depd": "~1.1.2",
+        "bytes": "3.1.1",
+        "debug": "2.6.9",
+        "type-is": "~1.6.18",
+        "raw-body": "2.4.2",
+        "iconv-lite": "0.4.24",
+        "http-errors": "1.8.1",
+        "on-finished": "~2.3.0",
+        "content-type": "~1.0.4"
+      },
+      "repository": {
+        "url": "git+https://github.com/expressjs/body-parser.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/body-parser/-/body-parser-1.19.1.tgz",
+        "shasum": "1499abbaa9274af3ecc9f6f10396c995943e31d4"
+      }
+    },
+    "1.19.2": {
+      "name": "body-parser",
+      "version": "1.19.2",
+      "dependencies": {
+        "qs": "6.9.7",
+        "depd": "~1.1.2",
+        "bytes": "3.1.2",
+        "debug": "2.6.9",
+        "type-is": "~1.6.18",
+        "raw-body": "2.4.3",
+        "iconv-lite": "0.4.24",
+        "http-errors": "1.8.1",
+        "on-finished": "~2.3.0",
+        "content-type": "~1.0.4"
+      },
+      "repository": {
+        "url": "git+https://github.com/expressjs/body-parser.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/body-parser/-/body-parser-1.19.2.tgz",
+        "shasum": "4714ccd9c157d44797b8b5607d72c0b89952f26e"
+      }
+    },
+    "1.20.0": {
+      "name": "body-parser",
+      "version": "1.20.0",
+      "dependencies": {
+        "qs": "6.10.3",
+        "depd": "2.0.0",
+        "bytes": "3.1.2",
+        "debug": "2.6.9",
+        "unpipe": "1.0.0",
+        "destroy": "1.2.0",
+        "type-is": "~1.6.18",
+        "raw-body": "2.5.1",
+        "iconv-lite": "0.4.24",
+        "http-errors": "2.0.0",
+        "on-finished": "2.4.1",
+        "content-type": "~1.0.4"
+      },
+      "repository": {
+        "url": "git+https://github.com/expressjs/body-parser.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/body-parser/-/body-parser-1.20.0.tgz",
+        "shasum": "3de69bd89011c11573d7bfee6a64f11b6bd27cc5"
+      }
+    },
+    "1.20.1": {
+      "name": "body-parser",
+      "version": "1.20.1",
+      "dependencies": {
+        "qs": "6.11.0",
+        "depd": "2.0.0",
+        "bytes": "3.1.2",
+        "debug": "2.6.9",
+        "unpipe": "1.0.0",
+        "destroy": "1.2.0",
+        "type-is": "~1.6.18",
+        "raw-body": "2.5.1",
+        "iconv-lite": "0.4.24",
+        "http-errors": "2.0.0",
+        "on-finished": "2.4.1",
+        "content-type": "~1.0.4"
+      },
+      "repository": {
+        "url": "git+https://github.com/expressjs/body-parser.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/body-parser/-/body-parser-1.20.1.tgz",
+        "shasum": "b1812a8912c195cd371a3ee5e66faa2338a5c668"
+      }
+    },
+    "1.20.2": {
+      "name": "body-parser",
+      "version": "1.20.2",
+      "dependencies": {
+        "qs": "6.11.0",
+        "depd": "2.0.0",
+        "bytes": "3.1.2",
+        "debug": "2.6.9",
+        "unpipe": "1.0.0",
+        "destroy": "1.2.0",
+        "type-is": "~1.6.18",
+        "raw-body": "2.5.2",
+        "iconv-lite": "0.4.24",
+        "http-errors": "2.0.0",
+        "on-finished": "2.4.1",
+        "content-type": "~1.0.5"
+      },
+      "repository": {
+        "url": "git+https://github.com/expressjs/body-parser.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/body-parser/-/body-parser-1.20.2.tgz",
+        "shasum": "6feb0e21c4724d06de7ff38da36dad4f57a747fd"
+      }
+    },
+    "1.20.3": {
+      "name": "body-parser",
+      "version": "1.20.3",
+      "dependencies": {
+        "qs": "6.13.0",
+        "depd": "2.0.0",
+        "bytes": "3.1.2",
+        "debug": "2.6.9",
+        "unpipe": "1.0.0",
+        "destroy": "1.2.0",
+        "type-is": "~1.6.18",
+        "raw-body": "2.5.2",
+        "iconv-lite": "0.4.24",
+        "http-errors": "2.0.0",
+        "on-finished": "2.4.1",
+        "content-type": "~1.0.5"
+      },
+      "repository": {
+        "url": "git+https://github.com/expressjs/body-parser.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/body-parser/-/body-parser-1.20.3.tgz",
+        "shasum": "1953431221c6fb5cd63c4b36d53fab0928e548c6"
+      }
+    }
+  }
+}

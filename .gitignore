@@ -1,0 +1,6 @@
+.aastack/out/
+eval/work/
+eval/runs/
+eval/data/
+node_modules/
+.DS_Store

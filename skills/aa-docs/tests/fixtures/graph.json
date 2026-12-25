@@ -1,0 +1,20 @@
+{
+  "format": "aastack.graph/v1",
+  "meta": { "name": "shop", "rev": "none" },
+  "nodes": [
+    { "id": ".", "kind": "repo", "name": "shop", "parent": null },
+    { "id": "src/cart", "kind": "dir", "name": "cart", "parent": "src" },
+    { "id": "src/cart/cart.ts", "kind": "file", "name": "cart.ts", "parent": "src/cart", "path": "src/cart/cart.ts", "language": "TypeScript", "loc": 10 },
+    { "id": "src/cart/cart.ts::Line", "kind": "interface", "name": "Line", "parent": "src/cart/cart.ts", "path": "src/cart/cart.ts", "line": 2, "endLine": 2, "language": "TypeScript", "exported": true, "doc": true },
+    { "id": "src/cart/cart.ts::Cart", "kind": "class", "name": "Cart", "parent": "src/cart/cart.ts", "path": "src/cart/cart.ts", "line": 5, "endLine": 10, "language": "TypeScript", "exported": true, "doc": true },
+    { "id": "src/cart/cart.ts::Cart.lines", "kind": "field", "name": "lines", "parent": "src/cart/cart.ts::Cart", "path": "src/cart/cart.ts", "line": 6, "endLine": 6, "language": "TypeScript", "exported": false, "doc": false },
+    { "id": "src/cart/cart.ts::Cart.add", "kind": "method", "name": "add", "parent": "src/cart/cart.ts::Cart", "path": "src/cart/cart.ts", "line": 8, "endLine": 8, "language": "TypeScript", "exported": true, "doc": true },
+    { "id": "src/cart/cart.ts::Cart.subtotal", "kind": "method", "name": "subtotal", "parent": "src/cart/cart.ts::Cart", "path": "src/cart/cart.ts", "line": 9, "endLine": 9, "language": "TypeScript", "exported": true, "doc": false },
+    { "id": "src/checkout/quote.ts::quote", "kind": "function", "name": "quote", "parent": "src/checkout/quote.ts", "path": "src/checkout/quote.ts", "line": 3, "endLine": 3, "language": "TypeScript", "exported": true, "doc": true },
+    { "id": "src/checkout/quote.ts::placeOrder", "kind": "function", "name": "placeOrder", "parent": "src/checkout/quote.ts", "path": "src/checkout/quote.ts", "line": 4, "endLine": 4, "language": "TypeScript", "exported": true, "doc": false },
+    { "id": "src/checkout/pricing.py::tax_for", "kind": "function", "name": "tax_for", "parent": "src/checkout/pricing.py", "path": "src/checkout/pricing.py", "line": 1, "endLine": 2, "language": "Python", "exported": true, "doc": false },
+    { "id": "src/checkout/quote.ts::Receipt", "kind": "type", "name": "Receipt", "parent": "src/checkout/quote.ts", "path": "src/checkout/quote.ts", "language": "TypeScript", "implicit": true },
+    { "id": "ext:npm/vitest", "kind": "module", "name": "vitest", "parent": "@external", "ecosystem": "npm", "purl": "pkg:npm/vitest" }
+  ],
+  "edges": []
+}

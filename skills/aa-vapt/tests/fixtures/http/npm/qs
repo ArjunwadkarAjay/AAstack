@@ -1,0 +1,226 @@
+{
+  "name": "qs",
+  "dist-tags": {
+    "v5.x-latest": "5.2.1",
+    "v6.0-latest": "6.0.6",
+    "v6.1-latest": "6.1.4",
+    "latest": "6.17.2",
+    "v6.2-latest": "6.2.7",
+    "v6.3-latest": "6.3.6",
+    "v6.4-latest": "6.4.4",
+    "v6.5-latest": "6.5.6",
+    "v6.6-latest": "6.6.4",
+    "v6.7-latest": "6.7.6",
+    "v6.8-latest": "6.8.6",
+    "v6.9-latest": "6.9.10",
+    "v6.10-latest": "6.10.8",
+    "v6.11-latest": "6.11.5",
+    "v6.12-latest": "6.12.7",
+    "v6.13-latest": "6.13.5",
+    "v6.14-latest": "6.14.4",
+    "v6.15-latest": "6.15.5",
+    "v6.16-latest": "6.16.3",
+    "v6.17-latest": "6.17.2"
+  },
+  "repository": {
+    "url": "git+https://github.com/ljharb/qs.git",
+    "type": "git"
+  },
+  "homepage": "https://github.com/ljharb/qs",
+  "bugs": {
+    "url": "https://github.com/ljharb/qs/issues"
+  },
+  "time": {
+    "created": "2011-02-04T04:40:23.617Z",
+    "modified": "2026-12-10T00:35:46.549Z",
+    "6.7.0": "2019-03-22T20:48:51.184Z",
+    "6.7.1": "2020-03-24T15:25:23.409Z",
+    "6.7.2": "2020-03-25T19:17:23.223Z",
+    "6.9.6": "2021-01-14T04:53:48.650Z",
+    "6.7.3": "2022-01-11T05:59:39.213Z",
+    "6.9.7": "2022-01-11T05:59:51.851Z",
+    "6.10.3": "2022-01-11T06:00:21.635Z",
+    "6.11.0": "2022-06-27T04:49:53.976Z",
+    "6.13.0": "2024-08-01T17:19:03.605Z",
+    "6.7.4": "2026-02-12T08:11:24.601Z",
+    "6.7.5": "2026-02-13T00:42:38.912Z",
+    "6.7.6": "2026-12-10T00:22:50.802Z",
+    "6.17.2": "2026-12-10T00:32:27.503Z"
+  },
+  "versions": {
+    "6.7.0": {
+      "name": "qs",
+      "version": "6.7.0",
+      "dependencies": {},
+      "repository": {
+        "url": "git+https://github.com/ljharb/qs.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/qs/-/qs-6.7.0.tgz",
+        "shasum": "41dc1a015e3d581f1621776be31afb2876a9b1bc"
+      }
+    },
+    "6.7.1": {
+      "name": "qs",
+      "version": "6.7.1",
+      "dependencies": {},
+      "repository": {
+        "url": "git+https://github.com/ljharb/qs.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/qs/-/qs-6.7.1.tgz",
+        "shasum": "856b51bab68c7228db9b26f8339b84bad935877d"
+      }
+    },
+    "6.7.2": {
+      "name": "qs",
+      "version": "6.7.2",
+      "dependencies": {},
+      "repository": {
+        "url": "git+https://github.com/ljharb/qs.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/qs/-/qs-6.7.2.tgz",
+        "shasum": "3d55fb505cc82dbeb0f6125ddad0921639aa12ef"
+      }
+    },
+    "6.9.6": {
+      "name": "qs",
+      "version": "6.9.6",
+      "dependencies": {},
+      "repository": {
+        "url": "git+https://github.com/ljharb/qs.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/qs/-/qs-6.9.6.tgz",
+        "shasum": "26ed3c8243a431b2924aca84cc90471f35d5a0ee"
+      }
+    },
+    "6.7.3": {
+      "name": "qs",
+      "version": "6.7.3",
+      "repository": {
+        "url": "git+https://github.com/ljharb/qs.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/qs/-/qs-6.7.3.tgz",
+        "shasum": "67634d715101aa950601f58dbef353b7e1696b95"
+      }
+    },
+    "6.9.7": {
+      "name": "qs",
+      "version": "6.9.7",
+      "repository": {
+        "url": "git+https://github.com/ljharb/qs.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/qs/-/qs-6.9.7.tgz",
+        "shasum": "4610846871485e1e048f44ae3b94033f0e675afe"
+      }
+    },
+    "6.10.3": {
+      "name": "qs",
+      "version": "6.10.3",
+      "dependencies": {
+        "side-channel": "^1.0.4"
+      },
+      "repository": {
+        "url": "git+https://github.com/ljharb/qs.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/qs/-/qs-6.10.3.tgz",
+        "shasum": "d6cde1b2ffca87b5aa57889816c5f81535e22e8e"
+      }
+    },
+    "6.11.0": {
+      "name": "qs",
+      "version": "6.11.0",
+      "dependencies": {
+        "side-channel": "^1.0.4"
+      },
+      "repository": {
+        "url": "git+https://github.com/ljharb/qs.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/qs/-/qs-6.11.0.tgz",
+        "shasum": "fd0d963446f7a65e1367e01abd85429453f0c37a"
+      }
+    },
+    "6.13.0": {
+      "name": "qs",
+      "version": "6.13.0",
+      "dependencies": {
+        "side-channel": "^1.0.6"
+      },
+      "repository": {
+        "url": "git+https://github.com/ljharb/qs.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/qs/-/qs-6.13.0.tgz",
+        "shasum": "6ca3bd58439f7e245655798997787b0d88a51906"
+      }
+    },
+    "6.7.4": {
+      "name": "qs",
+      "version": "6.7.4",
+      "repository": {
+        "url": "git+https://github.com/ljharb/qs.git",
+        "type": "git"
+      },
+      "deprecated": "This version has regressions from a robustness refactor: parse incorrectly handles keys exceeding the depth option, and stringify incorrectly percent-encodes low-byte characters. Upgrade to 6.7.5.",
+      "dist": {
+        "tarball": "https://registry.npmjs.org/qs/-/qs-6.7.4.tgz",
+        "shasum": "f77627cfc69c425fe252db9e66ed9e96c7f67078"
+      }
+    },
+    "6.7.5": {
+      "name": "qs",
+      "version": "6.7.5",
+      "repository": {
+        "url": "git+https://github.com/ljharb/qs.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/qs/-/qs-6.7.5.tgz",
+        "shasum": "68ec3c05a26aa77b8e4b95b4b274f7a7d30e1f08"
+      }
+    },
+    "6.7.6": {
+      "name": "qs",
+      "version": "6.7.6",
+      "repository": {
+        "url": "git+https://github.com/ljharb/qs.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/qs/-/qs-6.7.6.tgz",
+        "shasum": "57837f2b52a53e97da9a11ee9f7221c0d56357c6"
+      }
+    },
+    "6.17.2": {
+      "name": "qs",
+      "version": "6.17.2",
+      "dependencies": {
+        "side-channel": "^1.1.1",
+        "es-define-property": "^1.0.1"
+      },
+      "repository": {
+        "url": "git+https://github.com/ljharb/qs.git",
+        "type": "git"
+      },
+      "dist": {
+        "tarball": "https://registry.npmjs.org/qs/-/qs-6.17.2.tgz",
+        "shasum": "f244a87940535edcae6881abb023aa196d1faa2f"
+      }
+    }
+  }
+}

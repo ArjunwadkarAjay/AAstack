@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="AAstack code graph and proposal viewer: static, offline, no dependencies.">
+<title>AAstack graph viewer</title>
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+<a class="skip-link" href="#canvas">Skip to the graph</a>
+
+<header class="topbar">
+  <button type="button" class="icon-btn" id="toggle-left" aria-controls="sidebar" aria-expanded="true" title="Show or hide proposals and filters">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM9 5v14"/></svg><span class="sr-only">Proposals and filters panel</span>
+  </button>
+  <div class="brand" aria-label="AAstack graph viewer">
+    <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="2.6"/><circle cx="19" cy="6" r="2.6"/><circle cx="12" cy="18" r="2.6"/><path d="M7.4 7.2 10.6 16M16.6 7.2 13.4 16M7.6 6h8.8"/></svg>
+    <span class="brand-name">AAstack</span><span class="brand-sub" id="graph-title">graph viewer</span>
+  </div>
+  <div class="toolbar-group">
+    <button type="button" class="btn" id="open-files" title="Open graph, proposal or review JSON files (several at once)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span class="btn-label">Open files</span>
+    </button>
+    <input type="file" id="file-input" class="sr-only" multiple accept=".json,application/json" tabindex="-1" aria-hidden="true">
+    <button type="button" class="btn" id="open-folder" hidden title="Open a repository folder: reads .aastack/out/graph.json and docs/proposals/*.json (read-only)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span class="btn-label">Open folder</span>
+    </button>
+  </div>
+  <div class="search" role="search">
+    <label for="search" class="sr-only">Search nodes by name or id</label>
+    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
+    <input id="search" type="search" placeholder="Search symbols, files…  ( / )" autocomplete="off" spellcheck="false"
+           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" disabled>
+    <ul id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+  </div>
+  <div class="toolbar-group">
+    <label class="select-wrap" title="Layout (L toggles)">
+      <span class="sr-only">Layout</span>
+      <select id="layout">
+        <option value="layered">Layered</option>
+        <option value="force">Force</option>
+      </select>
+    </label>
+    <button type="button" class="icon-btn" id="zoom-out" title="Zoom out (−)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M7.5 10.5h6M15.5 15.5 20 20"/></svg><span class="sr-only">Zoom out</span></button>
+    <button type="button" class="icon-btn" id="zoom-in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M7.5 10.5h6M10.5 7.5v6M15.5 15.5 20 20"/></svg><span class="sr-only">Zoom in</span></button>
+    <button type="button" class="icon-btn" id="fit" title="Fit the graph to the window (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span class="sr-only">Fit to window</span></button>
+    <button type="button" class="btn" id="impact" aria-pressed="false" disabled title="Impact: everything that depends on the selected node, by distance (I)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg><span class="btn-label">Impact</span>
+    </button>
+  </div>
+  <button type="button" class="icon-btn" id="help-btn" title="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8M12 16.8v.2"/></svg><span class="sr-only">Keyboard shortcuts</span></button>
+  <button type="button" class="icon-btn" id="toggle-right" aria-controls="inspector" aria-expanded="true" title="Show or hide the details panel">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM15 5v14"/></svg><span class="sr-only">Details panel</span>
+  </button>
+</header>
+
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="Proposals and filters">
+    <div class="tabs" role="tablist" aria-label="Sidebar">
+      <button type="button" role="tab" id="tab-proposals" aria-controls="panel-proposals" aria-selected="true">Proposals <span class="count" id="proposal-count"></span></button>
+      <button type="button" role="tab" id="tab-filters" aria-controls="panel-filters" aria-selected="false" tabindex="-1">Filters <span class="count" id="filter-count"></span></button>
+    </div>
+    <section class="panel" id="panel-proposals" role="tabpanel" aria-labelledby="tab-proposals">
+      <div id="proposal-list" class="proposal-list"></div>
+      <div id="proposal-doc" class="proposal-doc"></div>
+    </section>
+    <section class="panel" id="panel-filters" role="tabpanel" aria-labelledby="tab-filters" hidden>
+      <div id="filters"><p class="muted">Load a graph to filter it.</p></div>
+    </section>
+  </aside>
+
+  <main class="stage" id="stage">
+    <div class="stage-bar">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol id="crumbs"></ol></nav>
+      <div class="chips" id="chips" aria-label="Expanded in place"></div>
+    </div>
+    <div class="canvas-wrap" id="canvas-wrap">
+      <svg id="canvas" tabindex="-1" role="group" aria-label="Code graph" aria-describedby="status-left">
+        <defs id="defs"></defs>
+        <rect class="canvas-bg" id="canvas-bg" x="-100000" y="-100000" width="200000" height="200000"></rect>
+        <g id="viewport">
+          <g id="edges"></g>
+          <g id="nodes"></g>
+        </g>
+      </svg>
+      <div class="empty" id="empty">
+        <div class="empty-card">
+          <svg class="empty-art" viewBox="0 0 64 48" aria-hidden="true"><rect x="4" y="4" width="18" height="10" rx="3"/><rect x="42" y="4" width="18" height="10" rx="3"/><rect x="23" y="34" width="18" height="10" rx="3"/><path d="M13 14v8h19v12M51 14v8H32"/></svg>
+          <h1>Open a code graph</h1>
+          <p>Drop <code>graph.json</code> here with any proposals (<code>docs/proposals/*.json</code>) and reviews, or pick them:</p>
+          <div class="empty-actions">
+            <button type="button" class="btn primary" id="empty-open-files">Open files…</button>
+            <button type="button" class="btn" id="empty-open-folder" hidden>Open repository folder…</button>
+          </div>
+          <p class="muted small">Build a graph with <code>bash skills/aa-graph/scripts/graph-build.sh . --out .aastack/out/graph.json</code>. Everything stays in this browser: nothing is uploaded.</p>
+        </div>
+      </div>
+      <details class="legend" id="legend">
+        <summary>Legend</summary>
+        <div id="legend-body"></div>
+      </details>
+      <div class="zoom-hint" id="zoom-hint" aria-hidden="true"></div>
+    </div>
+    <div class="statusbar">
+      <span id="status-left" class="status-left">No graph loaded</span>
+      <span class="status-mid"><span id="status-cap"></span> <button type="button" class="link-btn" id="show-more" hidden></button> <button type="button" class="link-btn" id="show-all" hidden>Show all</button></span>
+      <span id="status-right" class="status-right"></span>
+    </div>
+  </main>
+
+  <aside class="inspector" id="inspector" aria-label="Details">
+    <div class="tabs" role="tablist" aria-label="Inspector">
+      <button type="button" role="tab" id="tab-details" aria-controls="panel-details" aria-selected="true">Details</button>
+      <button type="button" role="tab" id="tab-change" aria-controls="panel-change" aria-selected="false" tabindex="-1" disabled>Change <span class="count" id="change-count"></span></button>
+    </div>
+    <section class="panel" id="panel-details" role="tabpanel" aria-labelledby="tab-details"></section>
+    <section class="panel" id="panel-change" role="tabpanel" aria-labelledby="tab-change" hidden></section>
+  </aside>
+</div>
+
+<div class="drop-overlay" id="drop-overlay" hidden><div>Drop graph, proposal or review JSON files</div></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<dialog id="help" aria-labelledby="help-title">
+  <form method="dialog">
+    <h2 id="help-title">Keyboard shortcuts</h2>
+    <div class="help-cols">
+      <table>
+        <caption>Graph</caption>
+        <tbody>
+          <tr><td><kbd>/</kbd> or <kbd>Ctrl</kbd><kbd>K</kbd></td><td>Search; <kbd>↑</kbd> <kbd>↓</kbd> pick, <kbd>Enter</kbd> reveal</td></tr>
+          <tr><td><kbd>Enter</kbd> / double-click</td><td>Open a container (drill down)</td></tr>
+          <tr><td><kbd>Shift</kbd><kbd>Enter</kbd> / shift-click</td><td>Expand or collapse in place</td></tr>
+          <tr><td><kbd>Backspace</kbd> or <kbd>U</kbd></td><td>Up one level</td></tr>
+          <tr><td><kbd>I</kbd></td><td>Impact of the selected node</td></tr>
+          <tr><td><kbd>N</kbd></td><td>Neighbourhood of the selected node</td></tr>
+          <tr><td><kbd>F</kbd>, <kbd>+</kbd>, <kbd>−</kbd></td><td>Fit, zoom in, zoom out (or wheel, drag to pan)</td></tr>
+          <tr><td><kbd>L</kbd></td><td>Switch layout</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Clear impact, neighbourhood, selection</td></tr>
+        </tbody>
+      </table>
+      <table>
+        <caption>Review</caption>
+        <tbody>
+          <tr><td><kbd>→</kbd> or <kbd>J</kbd></td><td>Next change</td></tr>
+          <tr><td><kbd>←</kbd> or <kbd>K</kbd></td><td>Previous change</td></tr>
+          <tr><td><kbd>A</kbd></td><td>Accept the change</td></tr>
+          <tr><td><kbd>X</kbd></td><td>Reject the change</td></tr>
+          <tr><td><kbd>C</kbd></td><td>Comment on the change</td></tr>
+          <tr><td><kbd>?</kbd></td><td>This help</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="dialog-actions"><button class="btn primary" value="close">Close</button></div>
+  </form>
+</dialog>
+
+<script src="graph.js"></script>
+<script src="layout.js"></script>
+<script src="pdl.js"></script>
+<script src="proposal.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

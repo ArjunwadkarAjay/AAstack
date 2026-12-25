@@ -1,0 +1,300 @@
+{
+  "metadata": {
+    "version": 0,
+    "toolInfo": {
+      "name": "scip-typescript",
+      "version": "hand-written fixture"
+    },
+    "projectRoot": "file:///shop"
+  },
+  "documents": [
+    {
+      "language": "typescript",
+      "relativePath": "src/lib/money.ts",
+      "occurrences": [
+        {
+          "range": [
+            0,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`money.ts`/",
+          "symbolRoles": 1
+        },
+        {
+          "range": [
+            1,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`money.ts`/Cents#",
+          "symbolRoles": 1
+        },
+        {
+          "range": [
+            2,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`money.ts`/CURRENCY.",
+          "symbolRoles": 1
+        },
+        {
+          "range": [
+            5,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`money.ts`/roundCents().",
+          "symbolRoles": 1
+        },
+        {
+          "range": [
+            6,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`money.ts`/formatCents.",
+          "symbolRoles": 1
+        },
+        {
+          "range": [
+            6,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`money.ts`/roundCents().",
+          "symbolRoles": 8
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "relativePath": "src/lib/cart.ts",
+      "occurrences": [
+        {
+          "range": [
+            0,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`money.ts`/Cents#",
+          "symbolRoles": 8
+        },
+        {
+          "range": [
+            0,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`money.ts`/roundCents().",
+          "symbolRoles": 8
+        },
+        {
+          "range": [
+            3,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`cart.ts`/Base#",
+          "symbolRoles": 1
+        },
+        {
+          "range": [
+            3,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`cart.ts`/Base#size().",
+          "symbolRoles": 1
+        },
+        {
+          "range": [
+            5,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`cart.ts`/Cart#",
+          "symbolRoles": 1
+        },
+        {
+          "range": [
+            5,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`cart.ts`/Base#",
+          "symbolRoles": 8
+        },
+        {
+          "range": [
+            7,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`cart.ts`/Cart#add().",
+          "symbolRoles": 1
+        },
+        {
+          "range": [
+            7,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`cart.ts`/Cart#size().",
+          "symbolRoles": 8
+        },
+        {
+          "range": [
+            8,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`cart.ts`/Cart#size().",
+          "symbolRoles": 1
+        },
+        {
+          "range": [
+            9,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`cart.ts`/Cart#subtotal().",
+          "symbolRoles": 1
+        },
+        {
+          "range": [
+            9,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`money.ts`/roundCents().",
+          "symbolRoles": 8
+        }
+      ]
+    },
+    {
+      "language": "typescript",
+      "relativePath": "src/lib/pricing.ts",
+      "occurrences": [
+        {
+          "range": [
+            0,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`money.ts`/",
+          "symbolRoles": 8
+        },
+        {
+          "range": [
+            1,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`cart.ts`/Cart#",
+          "symbolRoles": 8
+        },
+        {
+          "range": [
+            3,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`pricing.ts`/TAX_RATE.",
+          "symbolRoles": 1
+        },
+        {
+          "range": [
+            4,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`pricing.ts`/computeTax().",
+          "symbolRoles": 1
+        },
+        {
+          "range": [
+            4,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`money.ts`/roundCents().",
+          "symbolRoles": 8
+        },
+        {
+          "range": [
+            5,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`pricing.ts`/quote().",
+          "symbolRoles": 1
+        },
+        {
+          "range": [
+            6,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`cart.ts`/Cart#subtotal().",
+          "symbolRoles": 8
+        },
+        {
+          "range": [
+            7,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`pricing.ts`/computeTax().",
+          "symbolRoles": 8
+        },
+        {
+          "range": [
+            8,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`money.ts`/formatCents.",
+          "symbolRoles": 8
+        },
+        {
+          "range": [
+            10,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`pricing.ts`/demo().",
+          "symbolRoles": 1
+        },
+        {
+          "range": [
+            10,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`cart.ts`/Cart#",
+          "symbolRoles": 8
+        },
+        {
+          "range": [
+            10,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`cart.ts`/Cart#add().",
+          "symbolRoles": 8
+        },
+        {
+          "range": [
+            10,
+            0,
+            5
+          ],
+          "symbol": "scip-typescript npm shop 1.0.0 src/lib/`pricing.ts`/quote().",
+          "symbolRoles": 8
+        }
+      ]
+    }
+  ]
+}

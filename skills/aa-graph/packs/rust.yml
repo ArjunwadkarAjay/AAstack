@@ -1,0 +1,314 @@
+# AAstack graph pack: Rust.
+#
+# Same format as typescript.yml (see there for the meaning of `metadata`).
+# - `impl` blocks are not nodes: their functions are methods with $RECV set to the implemented type, so
+#   graph.jq attaches them to that struct / enum / trait, in this file or another one.
+#   `impl Trait for Type` is an `implements` base of Type; supertraits are `extends`.
+# - Trait items are containers: their functions (with or without a default body) are methods.
+# - `use a::b::C` facts carry the path in $SRC and the last segment in $NAME (form named); items of
+#   `use a::b::{C, D as E}` carry the list path in $SRC. `mod x;` is an import with form mod.
+# - Calls inside macro arguments are not parsed by the grammar, so they are not seen.
+
+# ------------------------------------------------------------------ definitions
+id: aag-rs-struct
+language: Rust
+metadata: { aa: def, kind: struct }
+rule: { kind: struct_item, has: { field: name, pattern: $NAME } }
+---
+id: aag-rs-union
+language: Rust
+metadata: { aa: def, kind: struct }
+rule: { kind: union_item, has: { field: name, pattern: $NAME } }
+---
+id: aag-rs-enum
+language: Rust
+metadata: { aa: def, kind: enum }
+rule: { kind: enum_item, has: { field: name, pattern: $NAME } }
+---
+id: aag-rs-trait
+language: Rust
+metadata: { aa: def, kind: trait }
+rule: { kind: trait_item, has: { field: name, pattern: $NAME } }
+---
+# Associated types and consts of impl blocks have no owner node here: they are left out.
+id: aag-rs-type-alias
+language: Rust
+metadata: { aa: def, kind: type }
+rule:
+  kind: type_item
+  has: { field: name, pattern: $NAME }
+  not: { inside: { kind: declaration_list, inside: { kind: impl_item } } }
+---
+id: aag-rs-const
+language: Rust
+metadata: { aa: def, kind: constant }
+rule:
+  kind: const_item
+  has: { field: name, pattern: $NAME }
+  not: { inside: { kind: declaration_list, inside: { kind: impl_item } } }
+---
+id: aag-rs-static
+language: Rust
+metadata: { aa: def, kind: constant }
+rule:
+  kind: static_item
+  has: { field: name, pattern: $NAME }
+  not: { has: { kind: mutable_specifier } }
+---
+id: aag-rs-static-mut
+language: Rust
+metadata: { aa: def, kind: variable }
+rule:
+  kind: static_item
+  all: [{ has: { field: name, pattern: $NAME } }, { has: { kind: mutable_specifier } }]
+---
+id: aag-rs-field
+language: Rust
+metadata: { aa: def, kind: field }
+rule:
+  kind: field_declaration
+  has: { field: name, pattern: $NAME }
+  inside: { kind: field_declaration_list }
+---
+id: aag-rs-module
+language: Rust
+metadata: { aa: def, kind: module }
+rule:
+  kind: mod_item
+  all: [{ has: { field: name, pattern: $NAME } }, { has: { field: body, pattern: $_BODY } }]
+---
+id: aag-rs-macro
+language: Rust
+metadata: { aa: def, kind: function }
+rule: { kind: macro_definition, has: { field: name, pattern: $NAME } }
+---
+id: aag-rs-function
+language: Rust
+metadata: { aa: def, kind: function }
+rule:
+  kind: function_item
+  has: { field: name, pattern: $NAME }
+  not: { inside: { kind: declaration_list, inside: { kind: impl_item } } }
+---
+# fn price(&self) -> Money;   inside a trait
+id: aag-rs-trait-method
+language: Rust
+metadata: { aa: def, kind: method }
+rule:
+  kind: function_signature_item
+  has: { field: name, pattern: $NAME }
+  inside: { kind: declaration_list, inside: { kind: trait_item } }
+---
+# extern "C" { fn abs(x: i32) -> i32; }
+id: aag-rs-extern-function
+language: Rust
+metadata: { aa: def, kind: function }
+rule:
+  kind: function_signature_item
+  has: { field: name, pattern: $NAME }
+  inside: { kind: declaration_list, inside: { kind: foreign_mod_item } }
+---
+# impl Money { fn new() }  /  impl<T> Wrapper<T> { .. }  /  impl fmt::Display for Money { fn fmt() }
+id: aag-rs-impl-method
+language: Rust
+metadata: { aa: def, kind: method }
+rule:
+  kind: function_item
+  has: { field: name, pattern: $NAME }
+  inside:
+    kind: declaration_list
+    inside:
+      kind: impl_item
+      has:
+        field: type
+        any:
+          - { kind: type_identifier, pattern: $RECV }
+          - { kind: generic_type, has: { field: type, pattern: $RECV } }
+          - { kind: scoped_type_identifier, has: { field: name, pattern: $RECV } }
+
+# ------------------------------------------------------------------ base types
+---
+id: aag-rs-impl-trait
+language: Rust
+metadata: { aa: base, rel: implements }
+rule:
+  kind: impl_item
+  all:
+    - has:
+        field: trait
+        any:
+          - { kind: type_identifier, pattern: $NAME }
+          - { kind: scoped_type_identifier, has: { field: name, pattern: $NAME } }
+          - { kind: generic_type, has: { field: type, pattern: $NAME } }
+    - has:
+        field: type
+        any:
+          - { kind: type_identifier, pattern: $RECV }
+          - { kind: generic_type, has: { field: type, pattern: $RECV } }
+          - { kind: scoped_type_identifier, has: { field: name, pattern: $RECV } }
+---
+# trait Priced: fmt::Display + Clone
+id: aag-rs-supertrait
+language: Rust
+metadata: { aa: base, rel: extends }
+rule:
+  any:
+    - { kind: type_identifier, pattern: $NAME }
+    - { kind: scoped_type_identifier, has: { field: name, pattern: $NAME } }
+  inside: { kind: trait_bounds, inside: { kind: trait_item } }
+
+# ------------------------------------------------------------------ imports
+---
+# use crate::money::Money;   use std::fmt;
+id: aag-rs-use
+language: Rust
+metadata: { aa: import, form: named }
+rule:
+  kind: scoped_identifier
+  all: [{ has: { field: path, pattern: $SRC } }, { has: { field: name, pattern: $NAME } }]
+  inside: { kind: use_declaration }
+---
+# use crate::money::Money as Cash;   use serde_json as json;
+id: aag-rs-use-as
+language: Rust
+metadata: { aa: import, form: named }
+rule:
+  kind: use_as_clause
+  all:
+    - has: { field: alias, pattern: $ALIAS }
+    - has:
+        field: path
+        any:
+          - kind: scoped_identifier
+            all: [{ has: { field: path, pattern: $SRC } }, { has: { field: name, pattern: $NAME } }]
+          - { kind: identifier, all: [{ pattern: $SRC }, { pattern: $NAME }] }
+  inside: { kind: use_declaration }
+---
+# use serde;   extern crate serde;
+id: aag-rs-use-crate
+language: Rust
+metadata: { aa: import, form: named }
+rule:
+  kind: identifier
+  all: [{ pattern: $SRC }, { pattern: $NAME }]
+  any: [{ inside: { kind: use_declaration } }, { inside: { kind: extern_crate_declaration, field: name } }]
+---
+# use crate::money::{Money, Priced as P, format::cents};   (`self` items are left out)
+id: aag-rs-use-list
+language: Rust
+metadata: { aa: import, form: named }
+rule:
+  any:
+    - { kind: identifier, pattern: $NAME }
+    - { kind: scoped_identifier, pattern: $NAME }
+    - kind: use_as_clause
+      all: [{ has: { field: path, pattern: $NAME } }, { has: { field: alias, pattern: $ALIAS } }]
+  inside:
+    kind: use_list
+    inside: { kind: scoped_use_list, inside: { kind: use_declaration }, has: { field: path, pattern: $SRC } }
+---
+# use crate::money::*;
+id: aag-rs-use-glob
+language: Rust
+metadata: { aa: import, form: module }
+rule:
+  kind: use_wildcard
+  has: { any: [{ kind: scoped_identifier }, { kind: identifier }, { kind: crate }, { kind: super }, { kind: self }], pattern: $SRC }
+  inside: { kind: use_declaration }
+---
+# mod money;   (the file money.rs or money/mod.rs)
+id: aag-rs-mod
+language: Rust
+metadata: { aa: import, form: mod }
+rule:
+  kind: mod_item
+  has: { field: name, all: [{ pattern: $SRC }, { pattern: $NAME }] }
+  not: { has: { field: body, pattern: $_BODY } }
+
+# ------------------------------------------------------------------ references
+---
+id: aag-rs-call
+language: Rust
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  has: { field: function, kind: identifier, pattern: $NAME, not: { regex: '^(Some|Ok|Err|drop)$' } }
+---
+id: aag-rs-method-call
+language: Rust
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  has:
+    field: function
+    kind: field_expression
+    all: [{ has: { field: value, pattern: $RECV } }, { has: { field: field, pattern: $NAME } }]
+---
+# Money::new(), money::format(), Self::new(), a::b::Money::new()   (prelude types are left out)
+id: aag-rs-scoped-call
+language: Rust
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  has:
+    field: function
+    kind: scoped_identifier
+    all:
+      - has: { field: name, pattern: $NAME }
+      - has:
+          field: path
+          any:
+            - { kind: identifier, pattern: $RECV }
+            - { kind: scoped_identifier, has: { field: name, pattern: $RECV } }
+            - { kind: generic_type, has: { field: type, pattern: $RECV } }
+          not: { regex: '^(String|Vec|Box|Option|Result|Default|From|Into|Iterator|bool|char|str|[iu](8|16|32|64|128|size)|f32|f64)(::<.*>)?$' }
+---
+# crate::helper(), self::helper(), super::helper(): plain calls
+id: aag-rs-path-call
+language: Rust
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  has:
+    field: function
+    kind: scoped_identifier
+    all:
+      - has: { field: name, pattern: $NAME }
+      - has: { field: path, any: [{ kind: crate }, { kind: self }, { kind: super }] }
+---
+# Money { amount: 1 }
+id: aag-rs-struct-literal
+language: Rust
+metadata: { aa: ref, rel: instantiates }
+rule:
+  kind: struct_expression
+  has:
+    field: name
+    any:
+      - { kind: type_identifier, pattern: $NAME, not: { regex: '^Self$' } }
+      - { kind: scoped_type_identifier, has: { field: name, pattern: $NAME } }
+---
+id: aag-rs-macro-call
+language: Rust
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: macro_invocation
+  has:
+    field: macro
+    kind: identifier
+    pattern: $NAME
+    not: { regex: '^(println|print|eprintln|eprint|format|format_args|write|writeln|vec|panic|assert|assert_eq|assert_ne|debug_assert|debug_assert_eq|debug_assert_ne|matches|todo|unimplemented|unreachable|dbg|include_str|include_bytes|include|env|option_env|concat|stringify|cfg|line|file|column|module_path|compile_error)$' }
+
+# ------------------------------------------------------------------ doc comments
+---
+# `///` (a line comment's range ends on the next line, so the marker is matched instead)
+id: aag-rs-doc
+language: Rust
+metadata: { aa: doc, style: doc }
+rule: { kind: outer_doc_comment_marker, inside: { kind: line_comment } }
+---
+# /** ... */
+id: aag-rs-doc-block
+language: Rust
+metadata: { aa: doc, style: doc }
+rule: { kind: block_comment, has: { field: outer, kind: outer_doc_comment_marker } }

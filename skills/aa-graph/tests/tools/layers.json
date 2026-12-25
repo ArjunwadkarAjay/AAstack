@@ -1,0 +1,13 @@
+{
+  "layers": [
+    {"name": "ui", "paths": ["src/ui/**"]},
+    {"name": "domain", "paths": ["src/domain/**"]},
+    {"name": "infra", "paths": ["src/infra/**"]}
+  ],
+  "rules": [
+    {"from": "domain", "deny": ["ui", "infra"]},
+    {"from": "ui", "allow": ["domain"]},
+    {"from": "domain", "denyExternal": ["pkg:npm/express"]}
+  ],
+  "order": ["ui", "domain", "infra"]
+}

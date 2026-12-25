@@ -1,0 +1,22 @@
+{
+  "format": "aastack.graph/v1",
+  "meta": {"name": "cycles", "rev": "test"},
+  "nodes": [
+    {"id": ".", "kind": "repo", "name": "cycles", "parent": null},
+    {"id": "src", "kind": "dir", "name": "src", "parent": "."},
+    {"id": "src/x", "kind": "dir", "name": "x", "parent": "src"},
+    {"id": "src/y", "kind": "dir", "name": "y", "parent": "src"},
+    {"id": "src/x/a.ts", "kind": "file", "name": "a.ts", "parent": "src/x", "path": "src/x/a.ts", "language": "TypeScript"},
+    {"id": "src/x/b.ts", "kind": "file", "name": "b.ts", "parent": "src/x", "path": "src/x/b.ts", "language": "TypeScript"},
+    {"id": "src/y/c.ts", "kind": "file", "name": "c.ts", "parent": "src/y", "path": "src/y/c.ts", "language": "TypeScript"},
+    {"id": "src/y/d.ts", "kind": "file", "name": "d.ts", "parent": "src/y", "path": "src/y/d.ts", "language": "TypeScript"},
+    {"id": "src/x/a.ts::run", "kind": "function", "name": "run", "parent": "src/x/a.ts", "path": "src/x/a.ts", "line": 3, "endLine": 5, "exported": true, "doc": false}
+  ],
+  "edges": [
+    {"from": "src/x/a.ts", "to": "src/x/b.ts", "relation": "imports", "confidence": "resolved", "line": 1, "count": 1},
+    {"from": "src/x/b.ts", "to": "src/y/c.ts", "relation": "imports", "confidence": "resolved", "line": 2, "count": 1},
+    {"from": "src/y/c.ts", "to": "src/x/a.ts", "relation": "imports", "confidence": "resolved", "line": 1, "count": 1},
+    {"from": "src/y/d.ts", "to": "src/x/a.ts", "relation": "imports", "confidence": "resolved", "line": 1, "count": 1},
+    {"from": "src/y/d.ts", "to": "src/x/a.ts::run", "relation": "calls", "confidence": "import", "line": 4, "count": 1}
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aastack.dev/schema/aastack.proposal.v1.schema.json",
+  "title": "aastack change proposal",
+  "description": "A change written as intent, a plan and low-level design (signatures, contracts, PDL) against the ids of the code graph, without code. Stored as docs/proposals/<id>-<slug>.json. propose-validate checks what a schema cannot (graph ids, PDL structure, references); propose-check measures an implementation against it.",
+  "type": "object",
+  "required": ["format", "id", "title", "status", "intent", "plan", "changes"],
+  "properties": {
+    "format": { "const": "aastack.proposal/v1", "description": "Format tag. codeatlas.proposal/v1 files are read leniently and converted with propose-import." },
+    "id": { "type": "string", "pattern": "^P-[0-9]{4,}$", "description": "Proposal id, never reused: P-0001, P-0002, ... (propose-new picks the next free one)." },
+    "title": { "type": "string", "minLength": 1, "description": "What the change does, in a few words." },
+    "created": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}", "description": "Date the proposal was started (ISO 8601, UTC)." },
+    "author": { "type": "string", "description": "Who wrote it: a person or 'coding-agent'." },
+    "status": {
+      "enum": ["draft", "review", "accepted", "rejected", "implemented", "superseded"],
+      "description": "draft: being written. review: ready for decisions. accepted / rejected: decided. implemented: propose-check passed and the docs are updated. superseded: replaced by another proposal (superseded_by)."
+    },
+    "base": {
+      "type": "object",
+      "description": "What the proposal was written against.",
+      "properties": {
+        "rev": { "type": "string", "description": "Git revision of the base (propose-check builds the base graph from it)." },
+        "graph": { "type": "string", "description": "Path of the graph used to write it, relative to the repository." },
+        "branch": { "type": "string", "description": "Branch, for information." }
+      },
+      "additionalProperties": true
+    },
+    "intent": {
+      "type": "object",
+      "description": "Why the change exists and what it must achieve, in the words of the domain.",
+      "required": ["summary"],
+      "properties": {
+        "summary": { "type": "string", "minLength": 1, "description": "What changes for the user or the caller." },
+        "why": { "type": "string", "description": "The problem, rule or request that makes the change necessary." },
+        "requirements": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9]{1,9}-[0-9]{2,4}$" }, "uniqueItems": true, "description": "EARS requirement ids from docs/ears/*.md that the change implements or changes." },
+        "use_cases": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "Use case ids from docs/app-flows/*.md, e.g. UC-CART-02." },
+        "non_goals": { "type": "array", "items": { "type": "string" }, "description": "What the change deliberately does not do." }
+      },
+      "additionalProperties": true
+    },
+    "plan": {
+      "type": "object",
+      "description": "How the change is carried out and verified.",
+      "properties": {
+        "approach": { "type": "string", "description": "Optional overview of the approach." },
+        "steps": {
+          "type": "array",
+          "description": "Ordered steps; every change names one.",
+          "items": {
+            "type": "object",
+            "required": ["id", "title"],
+            "properties": {
+              "id": { "type": "string", "description": "Step id, e.g. S1." },
+              "title": { "type": "string" },
+              "detail": { "type": "string" }
+            },
+            "additionalProperties": true
+          }
+        },
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["risk"],
+            "properties": { "risk": { "type": "string" }, "mitigation": { "type": "string" } },
+            "additionalProperties": true
+          }
+        },
+        "tests": {
+          "type": "array",
+          "description": "Tests to write or change, as behaviour (given / when / then), linked to requirements.",
+          "items": {
+            "type": "object",
+            "required": ["id", "level", "then"],
+            "properties": {
+              "id": { "type": "string", "description": "Test id, e.g. T1." },
+              "level": { "enum": ["unit", "integration", "e2e"] },
+              "given": { "type": "string" },
+              "when": { "type": "string" },
+              "then": { "type": "string" },
+              "verifies": { "type": "array", "items": { "type": "string" }, "description": "Requirement ids (a subset of intent.requirements)." },
+              "node": { "type": "string", "description": "Optional graph id of the test." }
+            },
+            "additionalProperties": true
+          }
+        },
+        "rollout": { "type": "string", "description": "How it ships: flag, migration, order of deploys." },
+        "open_questions": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": true
+    },
+    "changes": {
+      "type": "array",
+      "description": "The changes to the code graph, in review order (seq).",
+      "items": { "$ref": "#/$defs/change" }
+    },
+    "imported_from": { "type": "object", "description": "Set by propose-import: the format and id of the source proposal." },
+    "supersedes": { "type": "string", "description": "Id of the proposal this one replaces." },
+    "superseded_by": { "type": "string", "description": "Id of the proposal that replaces this one." },
+    "labels": { "type": "array", "items": { "type": "string" } },
+    "links": { "type": "array", "items": { "type": "string" }, "description": "Issues, pull requests, ADRs." }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "graphId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A node id of aastack.graph/v1: a repo-relative file or directory, file::Name, file::Type.member, or ext:<type>/<package>."
+    },
+    "change": {
+      "type": "object",
+      "required": ["seq", "op"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 1, "description": "Position in the review order; unique. Reviews refer to it." },
+        "step": { "type": "string", "description": "Id of the plan step it belongs to." },
+        "rationale": { "type": "string", "description": "Why this node changes." },
+        "op": {
+          "enum": ["add", "modify", "remove", "move", "rename", "add_edge", "remove_edge"],
+          "description": "add a node; modify, remove, move or rename an existing one; add or remove an edge."
+        },
+        "node": { "$ref": "#/$defs/graphId", "description": "The node: new for add, existing for the other node ops." },
+        "kind": { "type": "string", "description": "Kind of an added node: file, dir, class, interface, function, method, field, constant, variable, type, enum, ..." },
+        "to": { "$ref": "#/$defs/graphId", "description": "New id for move and rename." },
+        "edge": {
+          "type": "object",
+          "required": ["from", "to", "relation"],
+          "properties": {
+            "from": { "$ref": "#/$defs/graphId" },
+            "to": { "$ref": "#/$defs/graphId" },
+            "relation": { "type": "string", "description": "imports, calls, instantiates, renders, extends, implements or depends_on (the relations the graph extracts); others are accepted and reported as n/a." }
+          },
+          "additionalProperties": false
+        },
+        "lld": { "$ref": "#/$defs/lld" },
+        "legacy_code": { "description": "Embedded code kept by propose-import from a CodeAtlas proposal; ignored by every check." },
+        "legacy_review": { "description": "Per-change review kept by propose-import." },
+        "source_id": { "type": "string", "description": "Change id in the imported proposal." }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        { "if": { "properties": { "op": { "const": "add" } } }, "then": { "required": ["node", "kind"] } },
+        { "if": { "properties": { "op": { "enum": ["modify", "remove"] } } }, "then": { "required": ["node"] } },
+        { "if": { "properties": { "op": { "enum": ["move", "rename"] } } }, "then": { "required": ["node", "to"] } },
+        { "if": { "properties": { "op": { "enum": ["add_edge", "remove_edge"] } } }, "then": { "required": ["edge"] } }
+      ]
+    },
+    "lld": {
+      "type": "object",
+      "description": "Low-level design of the node: its interface, contracts and behaviour in PDL. No code.",
+      "properties": {
+        "signature": { "type": "string", "description": "Interface in the language's own notation or a neutral one, e.g. applyCoupon(code: string): Cents." },
+        "requires": { "type": "array", "items": { "type": "string" }, "description": "Preconditions the caller guarantees." },
+        "ensures": { "type": "array", "items": { "type": "string" }, "description": "Postconditions the node guarantees." },
+        "raises": { "type": "array", "items": { "type": "string" }, "description": "Errors and when they are raised." },
+        "pdl": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Program design language, one statement per item, nested by 2 spaces. Keywords: IF / ELSE IF / ELSE, FOR EACH x IN e, WHILE, TRY / CATCH / FINALLY (block openers end with ':'), SET, CALL, NEW, RETURN, RAISE, EMIT; other lines are plain-language steps. See references/pdl.md."
+        },
+        "notes": { "type": "string", "description": "Anything else; a tiny snippet only when exact text matters (a regex, a SQL constant)." }
+      },
+      "additionalProperties": false
+    }
+  }
+}

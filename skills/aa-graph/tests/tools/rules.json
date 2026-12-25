@@ -1,0 +1,13 @@
+{
+  "layers": [
+    {"name": "tests", "paths": "src/**/test/*.ts"},
+    {"name": "app", "paths": "src/app"},
+    {"name": "web", "paths": ["src/w?b/**"]},
+    {"name": "core", "paths": "src/core/**"}
+  ],
+  "rules": [
+    {"from": "app", "denyExternal": ["pkg:npm/@aws-sdk"]},
+    {"from": "web", "allow": ["core"], "allowExternal": ["npm/react"]},
+    {"from": "tests", "deny": ["web"]}
+  ]
+}

@@ -1,0 +1,241 @@
+# AAstack graph pack: C#.
+#
+# Same format as typescript.yml (see there for the meaning of `metadata`).
+# - Namespaces are `ns` facts, not definitions: `using Shop.Models;` resolves to the directory of the
+#   files that declare that namespace, and `using M = Shop.Models.Money;` to the file that declares Money.
+# - Records are classes (`record struct` is a struct), delegates are types, properties and events are
+#   fields, constructors are methods named after their class, `const` and `static readonly` fields are
+#   constants. Exported means `public` (or a member of an interface).
+# - Calls on `this.` / `base.` are plain calls, so they resolve to members of the enclosing class.
+
+# ------------------------------------------------------------------ namespaces
+id: aag-cs-namespace
+language: CSharp
+metadata: { aa: ns }
+rule:
+  any: [{ kind: namespace_declaration }, { kind: file_scoped_namespace_declaration }]
+  has: { field: name, pattern: $NAME }
+
+# ------------------------------------------------------------------ definitions
+---
+id: aag-cs-class
+language: CSharp
+metadata: { aa: def, kind: class }
+rule: { kind: class_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-cs-struct
+language: CSharp
+metadata: { aa: def, kind: struct }
+rule: { kind: struct_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-cs-interface
+language: CSharp
+metadata: { aa: def, kind: interface }
+rule: { kind: interface_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-cs-enum
+language: CSharp
+metadata: { aa: def, kind: enum }
+rule: { kind: enum_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-cs-record
+language: CSharp
+metadata: { aa: def, kind: class }
+rule:
+  kind: record_declaration
+  has: { field: name, pattern: $NAME }
+  not: { regex: '^[^{(;]*\brecord\s+struct\b' }
+---
+id: aag-cs-record-struct
+language: CSharp
+metadata: { aa: def, kind: struct }
+rule:
+  kind: record_declaration
+  has: { field: name, pattern: $NAME }
+  regex: '^[^{(;]*\brecord\s+struct\b'
+---
+id: aag-cs-delegate
+language: CSharp
+metadata: { aa: def, kind: type }
+rule: { kind: delegate_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-cs-method
+language: CSharp
+metadata: { aa: def, kind: method }
+rule: { kind: method_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-cs-constructor
+language: CSharp
+metadata: { aa: def, kind: method }
+rule: { kind: constructor_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-cs-property
+language: CSharp
+metadata: { aa: def, kind: field }
+rule: { kind: property_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-cs-event
+language: CSharp
+metadata: { aa: def, kind: field }
+rule:
+  any:
+    - kind: event_field_declaration
+      has: { kind: variable_declaration, has: { kind: variable_declarator, has: { field: name, pattern: $NAME } } }
+    - kind: event_declaration
+      has: { field: name, pattern: $NAME }
+---
+# The whole declaration is matched so that the signature keeps its modifiers.
+id: aag-cs-field
+language: CSharp
+metadata: { aa: def, kind: field }
+rule:
+  kind: field_declaration
+  has: { kind: variable_declaration, has: { kind: variable_declarator, has: { field: name, pattern: $NAME } } }
+  not:
+    any:
+      - has: { kind: modifier, regex: '^const$' }
+      - all: [{ has: { kind: modifier, regex: '^static$' } }, { has: { kind: modifier, regex: '^readonly$' } }]
+---
+id: aag-cs-constant
+language: CSharp
+metadata: { aa: def, kind: constant }
+rule:
+  kind: field_declaration
+  has: { kind: variable_declaration, has: { kind: variable_declarator, has: { field: name, pattern: $NAME } } }
+  any:
+    - has: { kind: modifier, regex: '^const$' }
+    - all: [{ has: { kind: modifier, regex: '^static$' } }, { has: { kind: modifier, regex: '^readonly$' } }]
+
+# ------------------------------------------------------------------ base types
+---
+# class A : Base, IFoo, IBar<T>   (interfaces become `implements` once their kind is known)
+id: aag-cs-base
+language: CSharp
+metadata: { aa: base, rel: extends }
+rule:
+  any: [{ kind: identifier }, { kind: generic_name }, { kind: qualified_name }]
+  pattern: $NAME
+  inside: { kind: base_list }
+---
+# record R(int X) : Base(X)
+id: aag-cs-record-base
+language: CSharp
+metadata: { aa: base, rel: extends }
+rule:
+  any: [{ kind: identifier }, { kind: generic_name }, { kind: qualified_name }]
+  pattern: $NAME
+  inside: { kind: primary_constructor_base_type, field: type, inside: { kind: base_list } }
+
+# ------------------------------------------------------------------ imports
+---
+id: aag-cs-using
+language: CSharp
+metadata: { aa: import, form: namespace }
+rule:
+  kind: using_directive
+  has: { any: [{ kind: identifier }, { kind: qualified_name }], pattern: $SRC }
+  not:
+    any:
+      - has: { field: name, pattern: $_A }
+      - regex: '^(global\s+)?using\s+static\b'
+---
+# using static System.Math;   (the members of a type)
+id: aag-cs-using-static
+language: CSharp
+metadata: { aa: import, form: static }
+rule:
+  kind: using_directive
+  regex: '^(global\s+)?using\s+static\b'
+  has: { any: [{ kind: identifier }, { kind: qualified_name }], pattern: $SRC }
+---
+# using M = Shop.Models;  /  using Money = Shop.Models.Money;
+id: aag-cs-using-alias
+language: CSharp
+metadata: { aa: import, form: alias }
+rule:
+  kind: using_directive
+  all:
+    - has: { field: name, pattern: $ALIAS }
+    - has: { kind: qualified_name, pattern: $SRC, has: { field: name, pattern: $NAME } }
+
+# ------------------------------------------------------------------ references
+---
+id: aag-cs-call
+language: CSharp
+metadata: { aa: ref, rel: calls }
+rule: { kind: invocation_expression, has: { field: function, kind: identifier, pattern: $NAME } }
+---
+# Foo<T>(x)
+id: aag-cs-generic-call
+language: CSharp
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: invocation_expression
+  has: { field: function, kind: generic_name, has: { kind: identifier, pattern: $NAME } }
+---
+id: aag-cs-member-call
+language: CSharp
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: invocation_expression
+  has:
+    field: function
+    kind: member_access_expression
+    all:
+      - has: { field: expression, pattern: $RECV }
+      - has: { field: name, any: [{ kind: identifier, pattern: $NAME }, { kind: generic_name, has: { kind: identifier, pattern: $NAME } }] }
+---
+# this.Size() / base.Save(): the keyword is not a named node, so these are plain calls
+id: aag-cs-this-call
+language: CSharp
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: invocation_expression
+  has:
+    field: function
+    kind: member_access_expression
+    regex: '^(this|base)\s*\.'
+    has: { field: name, pattern: $NAME }
+    not: { has: { field: expression, pattern: $_E } }
+---
+# x?.Run()
+id: aag-cs-conditional-call
+language: CSharp
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: invocation_expression
+  has:
+    field: function
+    kind: conditional_access_expression
+    all:
+      - has: { field: condition, pattern: $RECV }
+      - has: { kind: member_binding_expression, has: { field: name, pattern: $NAME } }
+---
+id: aag-cs-new
+language: CSharp
+metadata: { aa: ref, rel: instantiates }
+rule:
+  kind: object_creation_expression
+  has:
+    field: type
+    any:
+      - { kind: identifier, pattern: $NAME }
+      - { kind: generic_name, has: { kind: identifier, pattern: $NAME } }
+---
+# new Shop.Models.Money(1)
+id: aag-cs-new-qualified
+language: CSharp
+metadata: { aa: ref, rel: instantiates }
+rule:
+  kind: object_creation_expression
+  has:
+    field: type
+    kind: qualified_name
+    has: { field: name, pattern: $NAME }
+
+# ------------------------------------------------------------------ doc comments
+---
+id: aag-cs-doc
+language: CSharp
+metadata: { aa: doc, style: doc }
+rule: { kind: comment, regex: '^///' }

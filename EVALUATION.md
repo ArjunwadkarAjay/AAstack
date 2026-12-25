@@ -21,7 +21,7 @@ to pay for the runs.
 | Can AAstack be evaluated on public benchmarks? | Yes. Every aspect has at least one public benchmark or a deterministic oracle (§3). |
 | What should run first? | **Phase 0**, which needs no LLM and costs $0 in API fees: graph precision against SCIP indexers, how well the graph covers gold-patch edit locations, docs-check mutation tests, rule tests, and VAPT recall on known-vulnerable apps (§7). |
 | Which issue benchmark for the A/B? | Post-cutoff sets: **SWE-bench-Live** or **SWE-rebench** for Python, plus **SWE-PolyBench PB500**, **Multi-SWE-bench** or **SWE-bench Multilingual** for other languages. Treat SWE-bench Verified as a smoke test only; OpenAI stopped reporting it because of contamination and flawed tests (§2.5). |
-| How big must the pilot be? | With 50 tasks you can only detect large effects (about 13–22 percentage points when 20–30% of tasks flip between conditions). About 300 tasks are needed to detect roughly 7–9 points (§2.4, computed). |
+| How big must the pilot be? | With 50 tasks you can only detect large effects (about 18–22 percentage points when 20–30% of tasks flip between conditions). About 300 tasks are needed to detect roughly 7–9 points (§2.4, computed). |
 | What does a pilot cost? | 50 tasks × 2 conditions × 2 seeds = 200 runs. On Sonnet 5.6 that is **≈ $76 / $238 / $760** under the light, typical and heavy token profiles; Opus 5.6 costs twice as much. These are assumptions, so calibrate with a 5-task dry run (§6). |
 | Free credits? | Apply to **Anthropic Claude for Open Source**, **OpenAI Codex for Open Source**, and **AWS Activate**, whose credits pay for Claude on Bedrock. Use Modal's free $30/month for evaluation compute. Details and caveats are in §5–6. |
 
@@ -128,8 +128,8 @@ own `.claude/` settings.
 |---|---|---|
 | Resolve rate | FAIL_TO_PASS tests pass and PASS_TO_PASS still pass (SWE-bench semantics) | `evaluate.sh` (swebench harness) |
 | pass@1 (k seeds) | Mean over k seeds of each instance's success, then averaged over instances | `compare.sh` |
-| pass^k | Instance solved in **all** k seeds (reliability), as popularised by τ-bench | `compare.sh` |
-| Acc@k (file / function) | Every gold location appears in the top-k predicted locations (the LocAgent/LocBench convention: "all gold locations among top-k") | `aspects/localization.sh` |
+| pass^k | Instance solved in **all** k seeds (reliability), as popularised by [τ-bench](https://arxiv.org/abs/2406.12045) | `compare.sh` |
+| Acc@k (file / function) | Every gold location appears in the top-k predicted locations (strict accuracy, as used in LocBench evaluations) | `aspects/localization.sh` |
 | Edge P/R | Precision and recall of `calls`/`imports` edges against an oracle (SCIP/LSP, PyCG suite), split by confidence tier | `aspects/graph-precision.sh` |
 | Violations per patch | New `sg-check.sh --changed` findings at severity ≥ warning in the final diff | `aspects/rules.sh` |
 | docs-check recall | Share of injected doc mutations detected; FPR on unmutated docs | `aspects/docs.sh` |
@@ -197,7 +197,7 @@ redistribute results or patches.
 | [Multi-SWE-bench](https://huggingface.co/datasets/ByteDance-Seed/Multi-SWE-bench) | Issue resolution | 1,632 | Java, TS, JS, Go, Rust, C, C++ | Open HF | Docker per task | Multi-language A/B (sample) |
 | [SWE-PolyBench](https://github.com/amazon-science/SWE-PolyBench) | Resolution **plus file and CST-node retrieval** metrics | 2,110 full; **PB500** = 500 (125 per language) | Java, JS, TS, Python | Open HF + harness | Docker; node-retrieval metrics are optional and slower ([AWS blog](https://aws.amazon.com/blogs/devops/amazon-introduces-swe-polybench-a-multi-lingual-benchmark-for-ai-coding-agents)) | **Resolve + localization in one run** |
 | [SWE-bench Pro (public)](https://arxiv.org/abs/2509.16941) | Long-horizon tasks | 1,865 total; **731 public**; GPL repos | Multi | Public split + private held-out | Docker | Use only with gold-patch filtering (~30% broken per OpenAI) |
-| [SWE-bench-Live](https://github.com/microsoft/SWE-bench-Live) | Fresh issues (2024+), continuously updated | 1,319 at launch, 93 repos | Python (launch set) | Open | One docker image per task | **Main Python A/B (post-cutoff)** |
+| [SWE-bench-Live](https://github.com/microsoft/SWE-bench-Live) | Fresh issues (2024+), continuously updated | 1,319 at launch, 93 repos | Python (launch set) *(unverified)* | Open | One docker image per task | **Main Python A/B (post-cutoff)** |
 | [SWE-rebench](https://swe-rebench.com/leaderboard) | Decontaminated, refreshed tasks | 21,000+ task pool | Python | Open | Docker | Alternative post-cutoff pool |
 | [SWE-Gym](https://arxiv.org/abs/2412.21139) / [SWE-smith](https://github.com/swe-bench/SWE-smith) | Training environments | 2,438 / ~50–52k | Python | Open | Docker | Not for headline numbers (built for training). Useful for cheap development loops |
 | [Terminal-Bench 2.0](https://arxiv.org/abs/2601.11868) + [Harbor](https://github.com/harbor-framework/harbor) | Hard terminal tasks | 89 | Mixed | Open | Harbor containers (local or cloud) | Checks that AAstack doesn't hurt non-repo work |
@@ -221,7 +221,7 @@ of $15.47/task for Claude Code against $0.65 for mini-swe-agent; the snippet doe
 | [FeatBench](https://arxiv.org/abs/2509.22237) | NL-only feature requests, no code hints; counts regressions | 157 tasks, 27 repos; refreshed about every 6 months | Python *(unverified)* | Open | Proposal-first + regression rate (P2P) |
 | [DevBench](https://github.com/open-compass/DevBench) | PRD → software design (LLM-judge) → environment setup → implementation → tests | Multi-stage | Multi *(unverified)* | Open | PDL/LLD design vs UML design under the same judge; implementation pass rate |
 | [Commit0](https://arxiv.org/abs/2412.01769) (ICLR 2025) | Write whole libraries from spec + tests | 54 Python libraries | Python | Open | Long-horizon stress test of propose → implement → check. High cost (judgement) |
-| [SWE-Lancer Diamond](https://openai.com/index/swe-lancer/) | Freelance tasks, end-to-end tests | ~463–502 (count changed after the paper) | JS/TS app | Public split + docker | Optional; heavy infrastructure |
+| [SWE-Lancer Diamond](https://openai.com/index/swe-lancer/) | Freelance tasks, end-to-end tests | ~463–502 (count changed after the paper) | JS/TS *(unverified)* | Public split + docker | Optional; heavy infrastructure |
 
 ### 3.3 Localization (aa-graph)
 
@@ -265,7 +265,7 @@ of $15.47/task for Claude Code against $0.65 for mini-swe-agent; the snippet doe
 | **Replicate the AGENTS.md study** | [AGENTbench](https://arxiv.org/abs/2602.11988): 138 instances from 12 niche Python repos that ship developer-written context files | Resolve and cost: no context vs the repo's AGENTS.md vs AAstack docs (terms + C4 + EARS + app-flows) vs placebo |
 | Level-1 docstring quality | [DocAgent](https://github.com/facebookresearch/DocAgent) evaluation (Completeness, Helpfulness, Truthfulness) | Scores for docs written under the aa-docs inline-doc reference |
 | Module summaries | [Long Code Arena](https://arxiv.org/abs/2406.11612) module summarization (CompScore) | Does `architecture.md` / C4 generation score well? |
-| EARS checker accuracy | [PROMISE NFR](https://arxiv.org/abs/1707.02358) (625 requirements: 255 FR / 370 NFR, 15 projects; PROMISE_exp 969); [PURE](https://ieeexplore.ieee.org/document/8049173) (79 SRS documents, 34,268 sentences) | Hand-label EARS pattern on a sample → precision/recall of docs-check's EARS regexes; then rewrite to EARS by LLM and measure conformance and meaning preservation |
+| EARS checker accuracy | PROMISE NFR ([a study using it](https://arxiv.org/abs/1707.02358); 625 requirements: 255 FR / 370 NFR, 15 projects; PROMISE_exp 969); [PURE](https://ieeexplore.ieee.org/document/8049173) *(link unverified)* (79 SRS documents, 34,268 sentences) | Hand-label EARS pattern on a sample → precision/recall of docs-check's EARS regexes; then rewrite to EARS by LLM and measure conformance and meaning preservation |
 | **docs-check mutation testing** (Phase 0) | Any repo with an AAstack docs tree | Inject renamed/deleted citations, out-of-range lines, malformed EARS, duplicate IDs, a missing domain file, a missing mermaid block → detection recall; FPR on clean docs |
 | Semantic doc–code drift (a future capability) | [JITDATA](https://ojs.aaai.org/index.php/AAAI/article/view/16119); [CCIBench](https://arxiv.org/abs/2512.19883); [DocChecker](https://arxiv.org/abs/2306.06347)'s cleaned 300-example test set | Only if AAstack adds a semantic drift check. Today docs-check verifies citations, not meaning |
 
@@ -303,9 +303,9 @@ Its current repository details are **(unverified)**.
 ### 4.1 Harness flow (`eval/`)
 
 ```text
-fetch-dataset.sh  → instances.jsonl          (HF dataset, split, --sample N --seed S)
+fetch-dataset.sh  → instances.jsonl          (HF dataset, split, --limit N --seed S)
 prepare-task.sh   → task dir at base commit  (+ graph-build.sh, sg-init, docs at the base commit for aastack-* conditions)
-run-agent.sh      → events.jsonl, diff.patch (--condition baseline|aastack|aastack-<aspect>  --agent claude|codex|mini)
+run-agent.sh      → ID.stream.jsonl, ID.patch, ID.json (--condition baseline|aastack|aastack-<aspect>  --agent claude|codex|mini)
 run-batch.sh      → many runs in parallel    (seeds × conditions × instances; resumable)
 collect-predictions.sh → predictions.jsonl   (swebench format: instance_id, model_name_or_path, model_patch)
 evaluate.sh       → results.json             (--local | --modal | --sb-cli)
@@ -343,7 +343,7 @@ aspects/*.sh      → per-aspect deterministic metrics (localization, graph-prec
    **0.05×** the input price and 5-minute cache writes cost 1.25×
    ([pricing](https://platform.claude.com/docs/en/about-claude/pricing)). Keep the AAstack additions
    in a stable prefix (skills and the condition file) so they cache.
-4. **Cheaper models for ablations.** Run the full stack on Sonnet 5.6 and the five ablations on a
+4. **Cheaper models for ablations.** Run the full stack on Sonnet 5.6 and the ablations on a
    100-task subset. Use Haiku 5.5 ($0.10/$0.50 per MTok for prompts ≤ 100k tokens) for cheap
    development loops, not headline numbers.
 5. **Small official subsets.** PB500, FEA-Bench Lite, NoCode-bench Verified (114), HAL's
@@ -362,7 +362,7 @@ claims are marked.
 
 | Program | Eligibility | What you get | How to apply | Fit | Status |
 |---|---|---|---|---|---|
-| **Anthropic: Claude for Open Source** | Maintainers/core team of OSS the ecosystem depends on. Published thresholds conflict: e.g. 5,000+ stars or 1M+ monthly npm downloads ([Simon Willison](https://simonwillison.net/2026/Feb/27/claude-max-oss-six-months/)), or dependents/downloads routes in other summaries. Discretionary; cap of up to 10,000 maintainers | **6 months of Claude Max 20x** | [claude.com/open-source-max](https://claude.com/open-source-max) / [contact form](https://claude.com/contact-sales/claude-for-oss) (GitHub sign-in) | **High** if eligible. Since **15 Jun 2026**, `claude -p`/Agent SDK usage no longer counts toward plan limits ([Anthropic help](https://support.claude.com/en/articles/15036540-use-the-claude-plan-usage-limits)); secondary sources say a separate monthly credit applies (e.g. $200 for Max 20x) *(amount unverified)* | Offer verified; thresholds and application window **(unverified/conflicting)**. A brand-new repo likely doesn't qualify yet |
+| **Anthropic: Claude for Open Source** | Maintainers/core team of OSS the ecosystem depends on. Published thresholds conflict: e.g. 5,000+ stars or 1M+ monthly npm downloads ([Simon Willison](https://simonwillison.net/2026/Feb/27/claude-max-oss-six-months/)), or dependents/downloads routes in other summaries. Discretionary; cap of up to 10,000 maintainers (secondary sources) | **6 months of Claude Max 20x** | [claude.com/open-source-max](https://claude.com/open-source-max) / [contact form](https://claude.com/contact-sales/claude-for-oss) (GitHub sign-in) | **High** if eligible. Since **15 Jun 2026**, `claude -p`/Agent SDK usage no longer counts toward plan limits ([Anthropic help](https://support.claude.com/en/articles/15036540-use-the-claude-plan-usage-limits)); secondary sources say a separate monthly credit applies (e.g. $200 for Max 20x) *(amount unverified)* | Offer verified; thresholds and application window **(unverified/conflicting)**. A brand-new repo likely doesn't qualify yet |
 | **OpenAI: Codex for Open Source / Codex Open Source Fund** | Core maintainers of public projects; credits for projects using Codex in PR review, maintainer automation or release workflows | 6 months ChatGPT Pro with Codex; conditional Codex Security; **API credits** from the $1M fund (originally $25,000 blocks) | [Program page](https://developers.openai.com/codex/community/codex-for-oss); [fund form](https://openai.com/form/codex-open-source-fund/) (rolling review) | **High** for the `--agent codex` arm and Codex-based PR workflows | Verified. A Sept 2026 "renewal doubles grants" claim is **(unverified)** |
 | **AWS Activate (Founders)** | Self-funded startups new to Activate, founded within 10 years | **$1,000** credits (select startups up to $5,000 over time). **Since May 2026, Activate credits pay for third-party models on Bedrock, including Anthropic** | [AWS credits](https://aws.amazon.com/startups/credits); [Bedrock announcement](https://aws.amazon.com/blogs/startups/aws-activate-credits-now-accepted-for-third-party-models-on-amazon-bedrock) | **High**: run Claude Code with `CLAUDE_CODE_USE_BEDROCK=1` | Verified. Needs a startup entity |
 | AWS Open Source credits | OSS projects. AWS favours multi-organisation or foundation-owned projects; needs an active AWS account | Promotional credits, typically for testing, CI/CD, artifact storage | E-mail form, reviewed monthly ([AWS OSS blog](https://aws.amazon.com/blogs/opensource/aws-promotional-credits-open-source-projects/)) | Medium. Whether credits cover Bedrock is **(unverified)** | Verified |
@@ -448,7 +448,7 @@ The scoring compute is separate and usually $0: run locally, on GitHub Actions f
 within Modal's $30/month free credit.
 
 **Full run (Phase 2), for scale:** 300 tasks × 2 conditions × 2 seeds = 1,200 runs → $1,428 on Sonnet
-5.6 typical (1,200 × $1.19). Five ablations on a 100-task subset at 1 seed add 500 runs → $595.
+5.6 typical (1,200 × $1.19). Four ablations (graph, rules, docs, placebo) on a 100-task subset at 1 seed add 400 runs → $476 (400 × $1.19).
 
 ---
 

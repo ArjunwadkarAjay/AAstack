@@ -1,0 +1,58 @@
+id: no-sql-string-concat-php
+language: Php
+severity: error
+message: 'SQL built by string concatenation or interpolation.'
+note: 'Pass values as bound parameters (placeholders such as ?, $1 or :name) or use the driver''s safe tagged-template or query-builder API.'
+metadata:
+  aa_standard: no-sql-string-concat
+  standard: 'SQL statements never include values by string concatenation or interpolation; values are passed as bound parameters.'
+  rationale: 'Concatenated SQL is the classic cause of SQL injection (CWE-89). The rule sees strings built inline in the call; a query assembled in a variable first needs a data-flow tool.'
+  pack: security
+utils:
+  sql-text:
+    regex: '(?i)\b(?:select\s[\s\S]*\bfrom\b|insert\s+into\b|update\s+\S+\s+set\b|delete\s+from\b|where\b|values\s*\(|order\s+by\b|group\s+by\b|drop\s+table\b|truncate\s+table\b)'
+  dynamic-sql:
+    any:
+      - all:
+          - kind: encapsed_string
+          - has:
+              any:
+                - kind: variable_name
+                - kind: member_access_expression
+                - kind: subscript_expression
+          - matches: sql-text
+      - all:
+          - kind: binary_expression
+          - has:
+              stopBy: end
+              any:
+                - kind: string
+                - kind: encapsed_string
+              matches: sql-text
+          - has:
+              stopBy: end
+              any:
+                - kind: variable_name
+                - kind: member_access_expression
+                - kind: function_call_expression
+                - kind: subscript_expression
+rule:
+  any:
+    - kind: member_call_expression
+      has:
+        field: name
+        regex: '^(?:query|exec|prepare|execute|raw|select|statement|unprepared|whereRaw|selectRaw|orderByRaw|havingRaw)$'
+    - kind: scoped_call_expression
+      has:
+        field: name
+        regex: '^(?:raw|select|statement|unprepared)$'
+    - kind: function_call_expression
+      has:
+        field: function
+        regex: '^(?:mysqli_query|mysqli_real_query|mysql_query|pg_query|sqlite_query)$'
+  has:
+    field: arguments
+    has:
+      kind: argument
+      has:
+        matches: dynamic-sql

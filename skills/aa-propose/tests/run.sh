@@ -6,7 +6,7 @@
 # Usage: run.sh [-h|--help]
 set -eo pipefail
 HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-SKILL=$(cd "$HERE/.." && pwd)
+SKILL=$(cd -P "$HERE/.." && pwd)
 # shellcheck source=../../../lib/common.sh
 . "$HERE/../../../lib/common.sh"
 case "${1:-}" in -h|--help) sed -n '2,6p' "$0"; exit 0 ;; esac

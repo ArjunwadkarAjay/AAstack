@@ -1,0 +1,25 @@
+# Bash fixture (format: tests/lib/expect.jq)
+node lib/log.sh::log_info                function
+node lib/log.sh::log_die                 function
+node lib/log.sh::LOG_LEVEL               constant
+node lib/util.sh::trim                   function
+node lib/util.sh::region_or_default      function   # `function name {` form
+node lib/util.sh::DEFAULT_REGION         constant   # readonly
+node lib/util.sh::cache_dir              variable
+node bin/release.sh::publish             function
+nonode lib/util.sh::trim.s               # locals are not nodes
+nonode lib/util.sh::r
+field lib/log.sh::log_info doc true
+field bin/release.sh::publish doc true
+field lib/util.sh::trim doc false
+field bin/deploy language "Bash"         # extensionless script with a shebang
+edge imports bin/release.sh lib/log.sh resolved    # source "$HERE/../lib/log.sh"
+edge imports bin/release.sh lib/util.sh resolved   # . "$HERE/../lib/util.sh"
+edge calls lib/log.sh::log_die lib/log.sh::log_info local
+edge calls lib/util.sh::region_or_default lib/util.sh::trim local
+edge calls bin/release.sh::publish lib/log.sh::log_info import
+edge calls bin/release.sh::publish lib/util.sh::region_or_default import
+edge calls bin/release.sh bin/release.sh::publish local
+edge calls bin/release.sh lib/log.sh::log_die import
+noedge calls lib/log.sh::log_info lib/log.sh::printf
+node bin/deploy::deploy_region function

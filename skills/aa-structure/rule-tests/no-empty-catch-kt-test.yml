@@ -1,0 +1,8 @@
+id: no-empty-catch-kt
+valid:
+  - "fun f() { try { g() } catch (e: Exception) { log(e) } }"
+  - "fun f() { try { g() } catch (e: Exception) { /* optional cache */ } }"
+  - "fun f() { try { g() } catch (e: Exception) { run { } } }"
+invalid:
+  - "fun f() { try { g() } catch (e: Exception) { } }"
+  - "fun f() { try { g() } catch (e: IOException) {} }"

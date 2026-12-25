@@ -1,0 +1,56 @@
+# Ruby fixture (format: tests/lib/expect.jq)
+node .                                          repo
+node lib/shop                                   dir
+field . ecosystem                               "gem"
+
+# definitions: classes inside a namespace module, mixin module, methods, singleton methods, constants
+node lib/shop/money.rb::Money                   class
+node lib/shop/money.rb::Money.SCALE             constant
+node lib/shop/money.rb::Money.initialize        method
+node lib/shop/money.rb::Money.of                method
+node lib/shop/money.rb::Money.clamp             method
+node lib/shop/cart.rb::Base                     class
+node lib/shop/cart.rb::Cart                     class
+node lib/shop/cart.rb::Cart.MAX_LINES           constant
+node lib/shop/cart.rb::Cart.total               method
+node lib/shop/discountable.rb::Discountable     module
+node lib/shop/discountable.rb::Discountable.discount method
+node app/checkout.rb::checkout                  function
+node app/checkout.rb::TAX_RATE                  constant
+nonode lib/shop/cart.rb::Shop                   # namespace modules are not nodes
+nonode app/checkout.rb::cart                    # locals are not nodes
+
+# visibility (private def) and comment docs
+field lib/shop/money.rb::Money.clamp exported false
+field lib/shop/money.rb::Money.plus exported true
+field lib/shop/money.rb::Money doc true
+field lib/shop/money.rb::Money.of doc true
+field lib/shop/cart.rb::Cart doc true
+field app/checkout.rb::checkout doc true
+field lib/shop/money.rb::Money.plus doc false
+field lib/shop/cart.rb::Base doc false
+
+# imports: require_relative, gems from the Gemfile (Gemfile spelling)
+edge imports app/checkout.rb lib/shop/cart.rb resolved
+edge imports lib/shop/cart.rb lib/shop/money.rb resolved
+edge imports lib/shop/cart.rb lib/shop/discountable.rb resolved
+edge imports lib/shop/cart.rb ext:gem/activesupport external
+edge imports app/checkout.rb ext:gem/money external
+noedge imports app/checkout.rb lib/shop/money.rb
+field ext:gem/activesupport purl "pkg:gem/activesupport"
+edge depends_on . ext:gem/rspec manifest
+nonode ext:gem/active_support
+
+# calls, instantiation, inheritance
+edge calls app/checkout.rb::checkout app/checkout.rb::report local
+edge instantiates app/checkout.rb::checkout lib/shop/cart.rb::Cart import
+edge calls app/checkout.rb::checkout lib/shop/money.rb::Money.of unique
+edge calls app/checkout.rb::report lib/shop/cart.rb::Cart.total unique
+edge calls lib/shop/cart.rb::Cart.add lib/shop/cart.rb::Cart.count local
+edge instantiates lib/shop/cart.rb::Cart.total lib/shop/money.rb::Money import
+edge calls lib/shop/cart.rb::Cart.total lib/shop/money.rb::Money.plus unique
+edge instantiates lib/shop/money.rb::Money.plus lib/shop/money.rb::Money local
+edge extends lib/shop/cart.rb::Cart lib/shop/cart.rb::Base local
+edge implements lib/shop/cart.rb::Cart lib/shop/discountable.rb::Discountable import
+node lib/shop/money.rb::Money.cents field
+# KNOWN GAP: `private` on its own line (section form) is not seen; only `private def x` is.

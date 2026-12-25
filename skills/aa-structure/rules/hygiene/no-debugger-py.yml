@@ -1,0 +1,14 @@
+id: no-debugger-py
+language: Python
+severity: error
+message: 'Remove the breakpoint.'
+metadata:
+  aa_standard: no-debugger
+  standard: 'Committed code contains no debugger statements or breakpoints.'
+  rationale: 'breakpoint() and pdb.set_trace() stop the process and wait for a terminal, which hangs servers and CI jobs.'
+  pack: hygiene
+rule:
+  kind: call
+  has:
+    field: function
+    regex: '^(?:breakpoint|(?:pdb|ipdb|pudb|pydevd)\.set_trace|pdb\.post_mortem)$'

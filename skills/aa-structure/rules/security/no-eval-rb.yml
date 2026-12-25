@@ -1,0 +1,31 @@
+id: no-eval-rb
+language: Ruby
+severity: error
+message: 'String executed as code.'
+note: 'Parse data instead of evaluating it (JSON.parse, ast.literal_eval, a lookup table), or call the function directly.'
+metadata:
+  aa_standard: no-eval
+  standard: 'Code never executes strings as code (eval, exec, new Function, string timers, create_function).'
+  rationale: 'Evaluating strings enables code injection (CWE-95) and defeats static analysis, type checking and content security policies.'
+  pack: security
+rule:
+  kind: call
+  any:
+    - all:
+        - has:
+            field: method
+            regex: '^eval$'
+        - not:
+            has:
+              field: receiver
+              not:
+                regex: '^(?:Kernel|binding)$'
+    - all:
+        - has:
+            field: method
+            regex: '^(?:instance_eval|class_eval|module_eval)$'
+        - has:
+            field: arguments
+            has:
+              nthChild: 1
+              kind: string

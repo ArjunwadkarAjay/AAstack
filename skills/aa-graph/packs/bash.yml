@@ -1,0 +1,47 @@
+# AAstack graph pack: Bash (also extensionless scripts with a shell shebang).
+# Format and metadata: see typescript.yml. Calls are commands whose name is a function defined in the repo.
+id: aag-sh-function
+language: Bash
+metadata: { aa: def, kind: function }
+rule: { kind: function_definition, has: { field: name, pattern: $NAME } }
+---
+id: aag-sh-variable
+language: Bash
+metadata: { aa: def, kind: variable }
+rule:
+  kind: variable_assignment
+  has: { field: name, kind: variable_name, pattern: $NAME }
+  any: [{ inside: { kind: program } }, { inside: { kind: declaration_command, inside: { kind: program } } }]
+---
+# UPPER_CASE top-level assignments, readonly X=..., declare -r X=...
+id: aag-sh-constant
+language: Bash
+metadata: { aa: def, kind: constant }
+rule:
+  kind: variable_assignment
+  has: { field: name, kind: variable_name, pattern: $NAME }
+  any:
+    - { has: { field: name, regex: '^[A-Z][A-Z0-9_]*$' }, inside: { kind: program } }
+    - inside: { kind: declaration_command, regex: '^(readonly|declare\s+-[a-zA-Z]*r|typeset\s+-[a-zA-Z]*r)', inside: { kind: program } }
+---
+id: aag-sh-source
+language: Bash
+metadata: { aa: import, form: module }
+rule:
+  kind: command
+  all:
+    - has: { field: name, regex: '^(source|\.)$' }
+    - has: { field: argument, pattern: $SRC }
+---
+id: aag-sh-call
+language: Bash
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: command
+  has: { field: name, kind: command_name, regex: '^[A-Za-z_][A-Za-z0-9_:.-]*$', pattern: $NAME }
+  not: { has: { field: name, regex: '^(source|\.|echo|printf|local|return|exit|cd|test|true|false|shift|set|export|unset|read|eval|exec)$' } }
+---
+id: aag-sh-doc
+language: Bash
+metadata: { aa: doc, style: line }
+rule: { kind: comment, not: { regex: '^#!' } }

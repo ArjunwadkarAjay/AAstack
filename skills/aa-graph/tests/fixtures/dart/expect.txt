@@ -1,0 +1,67 @@
+# Dart fixture (format: tests/lib/expect.jq)
+node .                                          repo
+node lib/src                                    dir
+field . packageName                             "shop"
+field . ecosystem                               "pub"
+
+# definitions: class, abstract class, mixin, named extension, enum, typedef, constructors, members
+node lib/src/money.dart::Money                  class
+node lib/src/money.dart::Money.cents            field
+node lib/src/money.dart::Money.zero             constant
+node lib/src/money.dart::Money.Money            method
+node lib/src/money.dart::Money.units            method
+node lib/src/money.dart::Cents                  type
+node lib/src/money.dart::centsPerUnit           constant
+node lib/src/money.dart::roundings              variable
+node lib/src/cart.dart::Priced                  class
+node lib/src/cart.dart::Priced.price            method
+node lib/src/cart.dart::Logging                 trait
+node lib/src/cart.dart::Logging.log             method
+node lib/src/cart.dart::CartTotals              extension
+node lib/src/cart.dart::CartTotals.doubled      method
+node lib/src/cart.dart::CartState               enum
+node lib/src/cart.dart::Cart.of                 method
+node lib/src/cart.dart::Cart._lines             field
+node lib/src/cart.dart::Cart.maxLines           constant
+node bin/main.dart::main                        function
+nonode bin/main.dart::main.cart                 # locals are not nodes
+
+# visibility (leading underscore) and /// docs
+field lib/src/cart.dart::Cart._lines exported false
+field lib/src/cart.dart::Cart._touch exported false
+field lib/src/money.dart::Money._rounded exported false
+field lib/src/money.dart::Money.plus exported true
+field lib/src/money.dart::Money doc true
+field lib/src/cart.dart::Priced.price doc true
+field lib/src/cart.dart::CartTotals doc true
+field bin/main.dart::main doc true
+field lib/src/money.dart::Money.plus doc false
+
+# imports: relative, package: of this package (lib/), external packages, exports
+edge imports lib/src/cart.dart lib/src/money.dart resolved
+edge imports bin/main.dart lib/src/cart.dart resolved
+edge imports bin/main.dart ext:pub/http external
+edge imports lib/src/cart.dart ext:pub/meta external
+edge imports lib/shop.dart lib/src/money.dart resolved
+field ext:pub/http purl "pkg:pub/http"
+edge depends_on . ext:pub/test manifest
+nonode std:dart/math
+
+# calls, instantiation, inheritance, mixins, extensions
+edge calls lib/src/cart.dart::Cart.add lib/src/cart.dart::Cart._touch local
+edge calls lib/src/cart.dart::Cart._touch lib/src/cart.dart::Cart.count local
+edge calls lib/src/money.dart::Money._rounded lib/src/money.dart::roundCents local
+edge calls lib/src/cart.dart::Cart.price lib/src/money.dart::Money.plus unique
+edge calls bin/main.dart::main bin/main.dart::report local
+edge instantiates bin/main.dart::main lib/src/cart.dart::Cart import
+edge calls bin/main.dart::main lib/src/cart.dart::Cart.add unique
+edge calls bin/main.dart::main lib/src/money.dart::Money.units unique
+edge calls bin/main.dart::main ext:pub/http external
+edge extends lib/src/cart.dart::Cart lib/src/cart.dart::Entity local
+edge implements lib/src/cart.dart::Cart lib/src/cart.dart::Logging local
+edge implements lib/src/cart.dart::Cart lib/src/cart.dart::Priced local
+edge extends lib/src/cart.dart::Logging lib/src/cart.dart::Entity local
+edge extends lib/src/cart.dart::CartTotals lib/src/cart.dart::Cart local
+# KNOWN GAP: inherited members are not looked up, so `log(..)` in Cart (from the Logging mixin)
+# and `price()` in the CartTotals extension (a member of Cart) are unresolved.
+# edge calls lib/src/cart.dart::Cart._touch lib/src/cart.dart::Logging.log local

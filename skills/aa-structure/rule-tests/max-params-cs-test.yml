@@ -1,0 +1,5 @@
+id: max-params-cs
+valid:
+  - "class A { void F(int a, int b, int c, int d, int e) {} }"
+invalid:
+  - "class A { void F(int a, int b, int c, int d, int e, int g) {} }"

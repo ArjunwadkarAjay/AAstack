@@ -1,0 +1,13 @@
+id: no-explicit-any-ts
+language: TypeScript
+severity: error
+message: 'Explicit any switches off type checking.'
+note: 'Use unknown and narrow it, a precise type, or a generic.'
+metadata:
+  aa_standard: no-explicit-any
+  standard: 'TypeScript code does not use the any type; it uses unknown, precise types or generics.'
+  rationale: 'any spreads silently through call sites and hides real type errors; generated code often adds it just to make the compiler pass.'
+  pack: typescript
+rule:
+  kind: predefined_type
+  regex: '^any$'

@@ -14,7 +14,7 @@
 # per attempt (empty patches included, so they count as unresolved), sorted by instance_id.
 # model_name_or_path = aastack-eval__<agent>__<model>__<condition>__s<seed>. Prints the files written.
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../lib/eval-common.sh
 . "$HERE/../lib/eval-common.sh"
 

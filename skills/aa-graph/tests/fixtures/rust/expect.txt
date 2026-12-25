@@ -62,7 +62,5 @@ edge instantiates src/cart/mod.rs::Cart.new src/cart/mod.rs::Cart local
 edge implements src/cart/mod.rs::Cart src/money.rs::Priced import
 field src/cart/mod.rs::Cart externalBases ["Display"]
 field src/money.rs::Priced externalBases ["Display"]
-# KNOWN GAP: `self.x()` / `Self::x()` inside impl blocks: graph.jq finds the enclosing class by span,
-# and impl methods have no classlike span around them (the impl is not a node).
-# edge calls src/cart/mod.rs::Cart.price src/cart/mod.rs::Cart.subtotal local
+edge calls src/cart/mod.rs::Cart.price src/cart/mod.rs::Cart.subtotal local
 # edge calls src/money.rs::Money.rounded src/money.rs::Money.new local

@@ -1,0 +1,39 @@
+id: no-sql-string-concat-ts
+language: TypeScript
+severity: error
+message: 'SQL built by string concatenation or interpolation.'
+note: 'Pass values as bound parameters (placeholders such as ?, $1 or :name) or use the driver''s safe tagged-template or query-builder API.'
+metadata:
+  aa_standard: no-sql-string-concat
+  standard: 'SQL statements never include values by string concatenation or interpolation; values are passed as bound parameters.'
+  rationale: 'Concatenated SQL is the classic cause of SQL injection (CWE-89). The rule sees strings built inline in the call; a query assembled in a variable first needs a data-flow tool.'
+  pack: security
+utils:
+  sql-text:
+    regex: '(?i)\b(?:select\s[\s\S]*\bfrom\b|insert\s+into\b|update\s+\S+\s+set\b|delete\s+from\b|where\b|values\s*\(|order\s+by\b|group\s+by\b|drop\s+table\b|truncate\s+table\b)'
+  dynamic-sql:
+    any:
+      - all:
+          - kind: template_string
+          - has: {kind: template_substitution}
+          - matches: sql-text
+      - all:
+          - kind: binary_expression
+          - has: {stopBy: end, kind: string, matches: sql-text}
+          - has:
+              stopBy: end
+              any:
+                - kind: identifier
+                - kind: member_expression
+                - kind: call_expression
+                - kind: subscript_expression
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: '(?:^|\.)(?:query|execute|exec|raw|run|all|get|each|prepare|unsafe|queryRaw\w*|executeRaw\w*|\$queryRawUnsafe|\$executeRawUnsafe)$'
+    - has:
+        field: arguments
+        has:
+          matches: dynamic-sql

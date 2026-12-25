@@ -1,0 +1,22 @@
+# Hcl (Terraform) fixture (format: tests/lib/expect.jq)
+node main.tf                         file
+node modules/vpc/main.tf             file
+nonode main.tf::aws
+node main.tf::region                 variable
+node main.tf::name                   variable    # locals entry
+node main.tf::logs                   type        # resource "aws_s3_bucket" "logs"
+node main.tf::bucket                 constant    # output
+node main.tf::vpc                    module
+node main.tf::db                     module
+node modules/vpc/main.tf::cidr       variable
+node modules/vpc/main.tf::this       type
+node modules/vpc/main.tf::vpc_id     constant
+field main.tf::region exported true          # variables and outputs are the module's interface
+field main.tf::bucket exported true
+field main.tf::logs exported false
+field main.tf::name exported false
+field modules/vpc/main.tf::vpc_id exported true
+edge imports main.tf modules/vpc/main.tf resolved                     # source = "./modules/vpc"
+edge imports main.tf ext:terraform/terraform-aws-modules/rds/aws external
+node ext:terraform/terraform-aws-modules/rds/aws module
+nonode main.tf::aws                  # provider blocks are not nodes

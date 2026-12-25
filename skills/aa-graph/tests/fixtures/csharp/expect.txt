@@ -62,7 +62,4 @@ edge instantiates src/Services/TaxRates.cs::TaxRates.Default src/Services/TaxRat
 edge extends src/Models/Cart.cs::Cart src/Models/Cart.cs::Entity local
 edge implements src/Models/Cart.cs::Cart src/Models/Cart.cs::IPriced local
 field src/Models/Money.cs::Money externalBases ["IEquatable<Money>"]
-# KNOWN GAP: `using Shop.Models;` resolves to a directory, and only file targets make names visible
-# unqualified ($importedFiles in graph.jq), so `new Cart()` in Checkout is `unique`, not `import`.
-# edge instantiates src/Services/Checkout.cs::Checkout._cart src/Models/Cart.cs::Cart import
-edge instantiates src/Services/Checkout.cs::Checkout._cart src/Models/Cart.cs::Cart unique
+edge instantiates src/Services/Checkout.cs::Checkout._cart src/Models/Cart.cs::Cart import

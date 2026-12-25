@@ -15,7 +15,7 @@
 # error that the pristine copy does not have (strict), or a new error or warning (lenient). Without
 # JSON output, caught = the exit status turns non-zero. The pristine copy must check clean of errors.
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../lib/eval-common.sh
 . "$HERE/../lib/eval-common.sh"
 

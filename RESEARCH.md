@@ -75,7 +75,7 @@ Numbers are quoted from abstracts, publisher listings or repository pages checke
 - ast-grep patterns are syntactic. They know nothing about types, aliasing or data flow, so they cannot soundly express "untrusted input never reaches SQL". That needs a taint engine such as CodeQL or Semgrep's dataflow mode [J].
 - A plain-language standard can become the wrong rule, and a wrong rule can fail quietly. In ast-grep 0.51.4 we saw three such cases while building AAstack:
   - A rule that matches nothing reports nothing, which looks like a pass.
-  - A duplicate rule id prints an error but exits 0 with no findings.
+  - A duplicate rule id makes the scan exit 8 ("Duplicate rule id"), but piped into jq without `pipefail` the failure is silent and reads as "no findings". `--inline-rules` skips the duplicate check entirely.
   - One invalid node kind makes the whole configuration fail (exit 8).
 
 **Design response.**
@@ -170,7 +170,7 @@ The intent docs live in `docs/`:
 **Design response.**
 
 - Docs are **not** loaded into the agent's context by default. A skill opens only the domain file the task needs: the `terms.md` row, then `ears/<domain>.md`, then `app-flows/<domain>.md`.
-- `testcases.md` is **generated**, not written by hand. `docs-trace` builds the EARS-to-test matrix from the "Verified by" columns and the test files. It lists requirements that have no test and tests that have no requirement.
+- The matrix in `testcases.md` is **generated**, not written by hand; the prose around it is. `docs-trace` builds the EARS-to-test matrix from the "Verified by" columns and the test files. It lists requirements that have no test and tests that have no requirement.
 - `docs-check` lints the docs for drift. It checks that:
   - every domain in `terms.md` has an `app-flows/` file and an `ears/` file;
   - every EARS ID is unique and starts with its domain's code (for example `PAY-003`);
@@ -278,10 +278,11 @@ The intent docs live in `docs/`:
 - Extraction rules come in per-language "packs". Each pack is validated against its grammar when the graph is built, and the result is cached. A rule with an invalid node kind is dropped with a warning instead of breaking the whole scan.
 - External packages become `ext:<purl-type>/<name>` nodes that carry a PURL. The PURL is the join key for the reachability step in `aa-vapt`. Standard-library modules are dropped unless you pass `--std`.
 - `graph-check` runs the cheap, well-understood checks:
-  - dependency cycles (with `tsort`);
+  - import cycles at file, directory and package level (Tarjan's algorithm in jq; the shortest cycle is printed);
   - allowed and forbidden edges between layers in `layers.json` (the reflexion model);
-  - fan-out outliers;
-  - orphans.
+  - fan-in and fan-out limits;
+  - the share of unresolved imports.
+  Orphans (symbols nothing references) are a `graph-query` heuristic and never fail a build.
 - `graph-diff` compares two graphs (base and head). Proposals and their conformance check use it (§5).
 - The viewer is a static HTML and JavaScript page with no dependencies.
   - You open the file and load `graph.json`.
@@ -337,7 +338,7 @@ An illustrative change:
 
 ```json
 {
-  "seq": 2, "step": 1, "op": "add", "kind": "method",
+  "seq": 2, "step": "S2", "op": "add", "kind": "method",
   "node": "src/lib/cart.ts::Cart.applyCoupon",
   "rationale": "PAY-004 requires coupons to apply before tax.",
   "lld": {
@@ -347,7 +348,7 @@ An illustrative change:
     "raises": ["CouponExpired when the coupon's end date has passed"],
     "pdl": [
       "SET coupon = CALL src/lib/coupons.ts::findCoupon(code)",
-      "IF coupon is expired",
+      "IF coupon is expired:",
       "  RAISE CouponExpired",
       "SET sub = CALL src/lib/cart.ts::Cart.subtotal()",
       "RETURN CALL src/lib/money.ts::roundCents(sub * (1 - coupon.rate))"
@@ -443,7 +444,7 @@ Unplanned changes are not automatically wrong. They are what a reviewer should l
   - direct or transitive;
   - runtime, or dev/test scope;
   - reachable, imported but not called, or not imported.
-- VEX `not_affected` is never emitted automatically. `vapt-vex` drafts it, with the justification `code_not_reachable`, only when the package is not imported anywhere. Otherwise it leaves the statement `in_triage` for a person [J].
+- VEX `not_affected` is never emitted automatically. `vapt-vex` records `in_triage` (with the reachability evidence) or `resolved`. For a finding whose package no first-party code imports, `plan.md` suggests the `not_affected` command, and a person records it with a justification and a detail [J].
 - The fix plan prefers the lowest fixed version on the current major line. It flags major upgrades and links the release-note slice. Because a fix can still break (Ochoa et al.; BUMP), the plan ends with the project's test command.
 - "Exact" means an exact version, command and manifest line for each ecosystem:
   - npm, pnpm and yarn (with overrides for transitive dependencies);

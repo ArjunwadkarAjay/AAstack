@@ -1,0 +1,9 @@
+id: max-params-js
+valid:
+  - "function f(a, b, c, d, e) {}"
+  - "function f(a, /* one */ b, c, /* two */ d, e) {}"
+  - "function f({ a, b, c, d, e, g }) {}"
+invalid:
+  - "function f(a, b, c, d, e, g) {}"
+  - "const h = (a, b, c, d, e, g) => a;"
+  - "class A { m(a, b, c, d, e, g) {} }"

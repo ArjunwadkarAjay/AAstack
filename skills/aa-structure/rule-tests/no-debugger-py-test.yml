@@ -1,0 +1,9 @@
+id: no-debugger-py
+valid:
+  - "import logging\nlogging.debug('x')"
+  - "def breakpoint_handler():\n    pass"
+  - "tracer.set_trace(x)"
+invalid:
+  - "breakpoint()"
+  - "import pdb; pdb.set_trace()"
+  - "def f():\n    import ipdb\n    ipdb.set_trace()"

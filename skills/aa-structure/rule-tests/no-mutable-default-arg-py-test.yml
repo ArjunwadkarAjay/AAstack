@@ -1,0 +1,9 @@
+id: no-mutable-default-arg-py
+valid:
+  - "def f(a=None, b=(), c=0, d='x'): pass"
+  - "def f(a: tuple = ()): pass"
+invalid:
+  - "def f(a=[]): pass"
+  - "def f(a: dict = {}): pass"
+  - "def f(a=set()): pass"
+  - "def f(*, a=dict()): pass"

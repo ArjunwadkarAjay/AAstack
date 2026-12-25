@@ -1,0 +1,13 @@
+id: no-ts-ignore-tsx
+language: Tsx
+severity: error
+message: '@ts-ignore / @ts-nocheck hides type errors.'
+note: 'Fix the type error, or use @ts-expect-error with a reason so the comment fails once the error is gone.'
+metadata:
+  aa_standard: no-ts-ignore
+  standard: 'Type errors are fixed, not suppressed; @ts-ignore and @ts-nocheck are not used.'
+  rationale: '@ts-ignore hides every error on the next line forever, including new ones; @ts-expect-error at least fails when it is no longer needed.'
+  pack: typescript
+rule:
+  kind: comment
+  regex: '@ts-(?:ignore|nocheck)\b'

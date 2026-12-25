@@ -1,0 +1,14 @@
+id: no-placeholder-comment-rb
+valid:
+  - "# Compute the total price.\nx = 1"
+  - "# TODO(#123): retry on 503\nx = 1"
+  - "# TODO: implement retry with backoff (#42)\nx = 1"
+  - "# The rest of the code assumes a sorted list.\nx = 1"
+invalid:
+  - "def f\n  # ... rest of code\nend"
+  - "# ...existing code...\nx = 1"
+  - "# ...\nx = 1"
+  - "# TODO: implement\nx = 1"
+  - "# implementation goes here\nx = 1"
+  - "# your code here\nx = 1"
+  - "# Rest of the implementation remains the same\nx = 1"

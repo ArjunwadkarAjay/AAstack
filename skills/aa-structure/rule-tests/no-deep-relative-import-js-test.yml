@@ -1,0 +1,11 @@
+id: no-deep-relative-import-js
+valid:
+  - "import { a } from '../../lib/a';"
+  - "import x from '@/lib/x';"
+  - "const y = require('./y');"
+  - "const s = '../../../not-an-import';"
+invalid:
+  - "import { a } from '../../../lib/a';"
+  - "export * from '../../../../x';"
+  - "const y = require('../../../y');"
+  - "const m = import('../../../m');"

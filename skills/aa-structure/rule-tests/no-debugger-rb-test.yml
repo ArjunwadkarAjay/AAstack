@@ -1,0 +1,9 @@
+id: no-debugger-rb
+valid:
+  - "logger.debug('x')"
+  - "require 'byebug_helper'"
+invalid:
+  - "binding.pry"
+  - "def f\n  byebug\n  x\nend"
+  - "debugger"
+  - "binding.irb"

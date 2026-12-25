@@ -15,7 +15,7 @@
 # found in the repository. A page that exists is never overwritten without --force.
 # Next: aastack docs add-domain --name Cart --code CART --desc "..." --modules "src/cart/**"
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../../../lib/common.sh
 . "$HERE/../../../lib/common.sh"
 # shellcheck source=../lib/docs-common.sh

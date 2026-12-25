@@ -1,0 +1,7 @@
+id: no-bare-except-py
+valid:
+  - "try:\n    f()\nexcept Exception:\n    log()"
+  - "try:\n    f()\nexcept (KeyError, ValueError) as e:\n    log(e)"
+invalid:
+  - "try:\n    f()\nexcept:\n    log()"
+  - "try:\n    f()\nexcept :\n    raise"

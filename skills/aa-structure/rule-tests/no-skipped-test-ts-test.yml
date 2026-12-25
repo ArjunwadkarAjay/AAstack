@@ -1,0 +1,10 @@
+id: no-skipped-test-ts
+valid:
+  - "it('adds', () => {});"
+  - "it.todo('handles refunds');"
+  - "const rest = list.skip(2);"
+invalid:
+  - "it.skip('adds', () => {});"
+  - "describe.skip('cart', () => {});"
+  - "xit('adds', () => {});"
+  - "test.describe.skip('suite', () => {});"

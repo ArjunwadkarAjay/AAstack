@@ -1,0 +1,15 @@
+id: no-eval-py
+language: Python
+severity: error
+message: 'String executed as code.'
+note: 'Parse data instead of evaluating it (JSON.parse, ast.literal_eval, a lookup table), or call the function directly.'
+metadata:
+  aa_standard: no-eval
+  standard: 'Code never executes strings as code (eval, exec, new Function, string timers, create_function).'
+  rationale: 'Evaluating strings enables code injection (CWE-95) and defeats static analysis, type checking and content security policies.'
+  pack: security
+rule:
+  kind: call
+  has:
+    field: function
+    regex: '^(?:eval|exec|builtins\.eval|builtins\.exec)$'

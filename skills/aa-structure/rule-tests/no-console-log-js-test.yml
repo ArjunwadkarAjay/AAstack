@@ -1,0 +1,9 @@
+id: no-console-log-js
+valid:
+  - "console.error('failed', err);"
+  - "console.warn('deprecated');"
+  - "logger.info('started');"
+invalid:
+  - "console.log('x');"
+  - "console.debug(user);"
+  - "function f() { console.table(rows); }"

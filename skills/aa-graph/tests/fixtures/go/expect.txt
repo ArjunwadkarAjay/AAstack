@@ -1,0 +1,74 @@
+# Go fixture (format: tests/lib/expect.jq)
+node .                                   repo
+field . packageName                      "example.com/shop"
+node cart                                dir
+node cart/cart.go                        file
+
+# definitions
+node cart/cart.go::Cart                  struct
+node cart/cart.go::Base                  struct
+node cart/cart.go::Line                  struct
+node cart/cart.go::Sizer                 interface
+node cart/cart.go::Sizer.Size            method
+node cart/cart.go::Cart.Add              method       # receiver method attached to its struct
+node cart/cart.go::Cart.Size             method
+node cart/cart.go::Base.Name             method
+node cart/cart.go::Cart.lines            field
+node cart/cart.go::Line.SKU              field
+node cart/cart.go::MaxLines              constant
+node cart/cart.go::New                   function
+node cart/discount.go::Discount          function
+node money/money.go::Cents               type
+node money/money.go::Currency            constant
+node money/money.go::rounding            variable
+node money/money.go::Money               struct
+node money/money.go::Money.String        method
+node money/money.go::Round               function
+node cmd/shop/main.go::main              function
+nonode cart/cart.go::Cart.Subtotal.sum   # locals are not nodes
+nonode cart/cart.go::sum
+
+# visibility (capitalisation) and doc comments
+field cart/cart.go::Cart exported true
+field cart/cart.go::Cart.lines exported false
+field cart/discount.go::eligible exported false
+field money/money.go::Money.code exported false
+field cart/cart.go::Cart doc true
+field cart/cart.go::Cart.Add doc true
+field cart/cart.go::Cart.Size doc false
+field cart/cart.go::Base doc false
+field money/money.go::Round doc true
+field cart/cart.go::MaxLines doc true
+
+# imports resolve to package directories; externals take the go.mod module path
+edge imports cart/cart.go money resolved
+edge imports cart/discount.go money resolved
+edge imports cmd/shop/main.go cart resolved        # aliased import c "example.com/shop/cart"
+edge imports cmd/shop/main.go money resolved
+edge imports cart/cart.go ext:golang/github.com/google/uuid external
+field ext:golang/github.com/google/uuid purl "pkg:golang/github.com/google/uuid"
+edge depends_on . ext:golang/github.com/google/uuid manifest
+nonode std:go/fmt                                    # std packages only with --std
+
+# calls: package-qualified (import), same package other file (scoped), same file (local)
+edge calls cart/cart.go::Cart.Subtotal money/money.go::Round import
+edge calls cart/discount.go::Discount money/money.go::Round import
+edge calls cart/discount.go::Discount cart/discount.go::eligible local
+edge calls cart/discount.go::Discount cart/cart.go::Cart.Subtotal
+edge calls cart/discount.go::eligible cart/cart.go::Cart.Size
+edge calls cmd/shop/main.go::main cart/cart.go::New import
+edge calls cmd/shop/main.go::main cart/discount.go::Discount import
+edge calls cmd/shop/main.go::main cart/cart.go::Cart.Add
+edge calls money/money.go::Money.String money/money.go::format local
+edge calls cart/cart.go::New ext:golang/github.com/google/uuid external
+edge calls cart/cart.go::Cart.String cart/cart.go::Base.Name          # promoted method via embedding
+
+# composite literals instantiate
+edge instantiates cart/cart.go::New cart/cart.go::Cart local
+edge instantiates cart/cart.go::New cart/cart.go::Base local
+edge instantiates cart/cart.go::Cart.Add cart/cart.go::Line local
+edge instantiates cmd/shop/main.go::main money/money.go::Money import
+
+# embedding
+edge extends cart/cart.go::Cart cart/cart.go::Base local
+field cart/cart.go::Sizer externalBases ["fmt.Stringer"]

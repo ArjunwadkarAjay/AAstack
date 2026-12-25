@@ -20,7 +20,7 @@
 # function references that are not calls (callbacks). Re-exports make aa import edges point to the
 # barrel file while SCIP points to the defining file.
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../lib/eval-common.sh
 . "$HERE/../lib/eval-common.sh"
 

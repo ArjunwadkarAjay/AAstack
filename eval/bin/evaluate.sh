@@ -21,7 +21,7 @@
 # status is resolved | unresolved | empty_patch | error | not_evaluated. Entries of the same
 # condition and seed are replaced, others kept, so conditions can be scored separately.
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../lib/eval-common.sh
 . "$HERE/../lib/eval-common.sh"
 

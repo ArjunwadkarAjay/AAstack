@@ -20,7 +20,7 @@
 # (e.g. .gitignore) are restored. The benchmark's test_patch is never applied and test files are not
 # touched. Writes prepare.json with per-step status and timings, and prints the work dir.
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../lib/eval-common.sh
 . "$HERE/../lib/eval-common.sh"
 

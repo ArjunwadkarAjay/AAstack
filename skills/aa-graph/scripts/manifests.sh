@@ -118,6 +118,15 @@ while IFS= read -r rel; do
       name=$(printf '%s\n' "$deps" | awk -F'\t' '$1 == "#NAME" {print $2}')
       emit "$d" "$rel" maven "${name:-$(basename "$d")}" "$(printf '%s\n' "$deps" | grep -v '^#NAME' | to_deps)"
       ;;
+    build.sbt)
+      # "org" %% "name" % "ver" [% Test]: %% appends the Scala binary suffix, which jvm_dep_score strips.
+      deps=$(awk '/"[^"]+"[ \t]*%%?[ \t]*"[^"]+"[ \t]*%[ \t]*"[^"]+"/ {
+               l=$0; n=split(l, q, "\""); if (n < 7) next
+               sc = (l ~ /%[ \t]*(Test|"test")/) ? "dev" : "runtime"
+               print q[2] "/" q[4] "\t" q[6] "\t" sc }' "$f" | to_deps)
+      name=$(grep -oE '^[ \t]*name[ \t]*:=[ \t]*"[^"]+"' "$f" | head -1 | sed 's/.*"\([^"]*\)".*/\1/')
+      emit "$d" "$rel" maven "${name:-$(basename "$d")}" "$deps"
+      ;;
     build.gradle|build.gradle.kts)
       deps=$(grep -oE "(implementation|api|compileOnly|runtimeOnly|testImplementation|kapt|ksp)[ (]*['\"][^'\":]+:[^'\":]+(:[^'\"]+)?['\"]" "$f" 2>/dev/null \
         | awk '{ s = ($0 ~ /^test/) ? "dev" : "runtime"; c=$0; sub(/^[^'\''"]*['\''"]/, "", c); sub(/['\''"].*$/, "", c); n=split(c, p, ":"); print p[1] "/" p[2] "\t" (n > 2 ? p[3] : "") "\t" s }' | to_deps)
@@ -148,11 +157,13 @@ while IFS= read -r rel; do
       ;;
     *.cabal)
       name=$(awk 'tolower($1) == "name:" {print $2; exit}' "$f")
-      deps=$(awk 'tolower($0) ~ /build-depends:/ {b=1; sub(/.*[Bb]uild-[Dd]epends:/, "")} b { if ($0 ~ /^[ \t]*[a-z-]+:/ && $0 !~ /build-depends/) {b=0; next} n=split($0, a, ","); for (i=1;i<=n;i++) { x=a[i]; gsub(/^[ \t]+/, "", x); split(x, w, /[ \t<>=^]/); if (w[1] != "" && w[1] != "base") print w[1] "\t\truntime" } }' "$f" | to_deps)
+      # build-depends runs until the next field or stanza header (`executable x`, `test-suite y`
+      # start in column 0); the package's own library (used by its executables) is not a dependency.
+      deps=$(awk -v self="$name" 'tolower($0) ~ /build-depends:/ {b=1; sub(/.*[Bb]uild-[Dd]epends:/, "")} b { if (($0 ~ /^[ \t]*[A-Za-z-]+:/ && tolower($0) !~ /build-depends/) || $0 ~ /^[^ \t-]/) {b=0; next} n=split($0, a, ","); for (i=1;i<=n;i++) { x=a[i]; gsub(/^[ \t]+/, "", x); split(x, w, /[ \t<>=^]/); if (w[1] != "" && w[1] != "base" && w[1] != self) print w[1] "\t\truntime" } }' "$f" | to_deps)
       emit "$d" "$rel" hackage "${name:-$(basename "$d")}" "$deps"
       ;;
   esac
-done < <(grep -E '(^|/)(package\.json|composer\.json|go\.mod|Cargo\.toml|pyproject\.toml|requirements([-_][A-Za-z0-9]+)?\.txt|pom\.xml|build\.gradle(\.kts)?|[^/]+\.(cs|fs|vb)proj|Gemfile|mix\.exs|Package\.swift|pubspec\.yaml|[^/]+\.cabal)$' "$files" || true)
+done < <(grep -E '(^|/)(package\.json|composer\.json|go\.mod|Cargo\.toml|pyproject\.toml|requirements([-_][A-Za-z0-9]+)?\.txt|pom\.xml|build\.gradle(\.kts)?|build\.sbt|[^/]+\.(cs|fs|vb)proj|Gemfile|mix\.exs|Package\.swift|pubspec\.yaml|[^/]+\.cabal)$' "$files" || true)
 
 # Fold requirements*.txt into a pyproject.toml of the same directory; merge per (dir, eco).
 jq -s 'group_by([.dir, .eco]) | map(

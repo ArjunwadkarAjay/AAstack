@@ -5,7 +5,7 @@
 # Usage: vapt.sh [--fixture DIR] [--expected FILE] [--findings FILE] [--plan FILE] [--json OUT]
 #        vapt.sh --dep-guard [--names FILE] [--json OUT]
 #   --fixture DIR     project to scan (default eval/fixtures/vuln-node: lodash 4.17.15, minimist 1.2.5)
-#   --expected FILE   ground truth (default DIR/expected.json; ids and versions are marked to_verify)
+#   --expected FILE   ground truth (default DIR/expected.json; entries still unchecked carry to_verify)
 #   --findings FILE   score this findings.json instead of scanning (vapt-scan.sh output format)
 #   --plan FILE       plan.json to read recommended versions from (default: the one vapt-plan.sh writes)
 #   --json OUT        default eval/runs/aspects/vapt.json (dep-guard: vapt-dep-guard.json)
@@ -13,7 +13,7 @@
 #   --names FILE      TSV ecosystem, name, label (hallucinated|real); default eval/fixtures/dep-guard/names.tsv
 # Environment: EVAL_DEPGUARD_CMD  the guard, as words with {ecosystem} and {name} placeholders (no shell
 #              is involved, so odd names are safe); exit 0 = allowed, 1 = blocked, anything else = error
-#              (default: bash skills/aa-vapt/scripts/dep-guard.sh {ecosystem} {name}).
+#              (default: bash skills/aa-vapt/scripts/dep-guard.sh --eco {ecosystem} {name}).
 #              recall = blocked hallucinated / hallucinated; FPR = blocked real / real; errors are left out.
 #
 # Without --findings the fixture is copied to a temp git repo and skills/aa-vapt/scripts/vapt-scan.sh
@@ -22,7 +22,7 @@
 # the package ("safe" when higher, "insufficient" when lower). Per advisory the fix taken is the lowest
 # fixed version above the installed one (other release lines are ignored); versions compare by number.
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../lib/eval-common.sh
 . "$HERE/../lib/eval-common.sh"
 
@@ -51,7 +51,7 @@ if $depguard; then
   if [[ -z "$cmdt" ]]; then
     g="$AASTACK_HOME/skills/aa-vapt/scripts/dep-guard.sh"
     [[ -f "$g" ]] || aa_die "no dependency guard found ($g); set EVAL_DEPGUARD_CMD, e.g. 'my-guard --ecosystem {ecosystem} {name}'"
-    cmdt="bash $g {ecosystem} {name}"
+    cmdt="bash $g --eco {ecosystem} {name}"
   fi
   read -r -a tw <<< "$cmdt"
   aa_tmpdir tmp

@@ -1,0 +1,192 @@
+# AAstack graph pack: Java.
+#
+# Same format as typescript.yml (see there for the meaning of `metadata`).
+# - Types: class, interface (and @interface), enum, record. Constructors and methods are methods;
+#   enum constants and `static final` / interface fields are constants; other fields are fields;
+#   record components are fields.
+# - Field facts match the whole declaration so the signature keeps its modifiers (visibility);
+#   with `int a, b;` only the first name is recorded.
+# - Imports: `import a.b.C;` ($SRC a.b.C, $NAME C), `import static a.b.C.m;` ($NAME m) and
+#   `import a.b.*;` (form wildcard). graph.jq maps unresolved packages to a declared Maven/Gradle
+#   dependency when the package matches its coordinates (pkg:maven purl).
+# - Bases: `extends` superclass, `implements` interfaces, interface `extends` lists.
+# - Javadoc `/** ... */` comments document the declaration that follows them.
+
+# ------------------------------------------------------------------ definitions
+id: aag-java-class
+language: Java
+metadata: { aa: def, kind: class }
+rule: { kind: class_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-java-interface
+language: Java
+metadata: { aa: def, kind: interface }
+rule: { kind: interface_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-java-annotation-type
+language: Java
+metadata: { aa: def, kind: interface }
+rule: { kind: annotation_type_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-java-enum
+language: Java
+metadata: { aa: def, kind: enum }
+rule: { kind: enum_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-java-record
+language: Java
+metadata: { aa: def, kind: record }
+rule: { kind: record_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-java-method
+language: Java
+metadata: { aa: def, kind: method }
+rule: { kind: method_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-java-constructor
+language: Java
+metadata: { aa: def, kind: method }
+rule:
+  any: [{ kind: constructor_declaration }, { kind: compact_constructor_declaration }]
+  has: { field: name, pattern: $NAME }
+---
+id: aag-java-annotation-element
+language: Java
+metadata: { aa: def, kind: method }
+rule: { kind: annotation_type_element_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-java-field
+language: Java
+metadata: { aa: def, kind: field }
+rule:
+  kind: field_declaration
+  has: { field: declarator, has: { field: name, pattern: $NAME } }
+---
+id: aag-java-static-final
+language: Java
+metadata: { aa: def, kind: constant }
+rule:
+  kind: field_declaration
+  all:
+    - has: { field: declarator, has: { field: name, pattern: $NAME } }
+    - has: { kind: modifiers, all: [{ regex: '\bstatic\b' }, { regex: '\bfinal\b' }] }
+---
+id: aag-java-interface-constant
+language: Java
+metadata: { aa: def, kind: constant }
+rule:
+  kind: constant_declaration
+  has: { field: declarator, has: { field: name, pattern: $NAME } }
+---
+id: aag-java-enum-constant
+language: Java
+metadata: { aa: def, kind: constant }
+rule: { kind: enum_constant, has: { field: name, pattern: $NAME } }
+---
+id: aag-java-record-component
+language: Java
+metadata: { aa: def, kind: field }
+rule:
+  kind: formal_parameter
+  has: { field: name, pattern: $NAME }
+  inside: { kind: formal_parameters, inside: { kind: record_declaration } }
+
+# ------------------------------------------------------------------ bases
+---
+id: aag-java-superclass
+language: Java
+metadata: { aa: base, rel: extends }
+rule:
+  any:
+    - { kind: type_identifier, inside: { kind: superclass } }
+    - { kind: scoped_type_identifier, inside: { kind: superclass } }
+    - { kind: type_identifier, inside: { kind: generic_type, inside: { kind: superclass } } }
+  pattern: $NAME
+---
+id: aag-java-implements
+language: Java
+metadata: { aa: base, rel: implements }
+rule:
+  any:
+    - { kind: type_identifier, inside: { kind: type_list, inside: { kind: super_interfaces } } }
+    - { kind: scoped_type_identifier, inside: { kind: type_list, inside: { kind: super_interfaces } } }
+    - { kind: type_identifier, inside: { kind: generic_type, inside: { kind: type_list, inside: { kind: super_interfaces } } } }
+  pattern: $NAME
+---
+id: aag-java-interface-extends
+language: Java
+metadata: { aa: base, rel: extends }
+rule:
+  any:
+    - { kind: type_identifier, inside: { kind: type_list, inside: { kind: extends_interfaces } } }
+    - { kind: scoped_type_identifier, inside: { kind: type_list, inside: { kind: extends_interfaces } } }
+    - { kind: type_identifier, inside: { kind: generic_type, inside: { kind: type_list, inside: { kind: extends_interfaces } } } }
+  pattern: $NAME
+
+# ------------------------------------------------------------------ imports
+---
+id: aag-java-import
+language: Java
+metadata: { aa: import }
+rule:
+  kind: import_declaration
+  has: { kind: scoped_identifier, pattern: $SRC, has: { field: name, pattern: $NAME } }
+  not: { has: { kind: asterisk } }
+---
+id: aag-java-import-wildcard
+language: Java
+metadata: { aa: import, form: wildcard }
+rule:
+  kind: import_declaration
+  all: [{ has: { any: [{ kind: scoped_identifier }, { kind: identifier }], pattern: $SRC } }, { has: { kind: asterisk } }]
+
+# ------------------------------------------------------------------ references
+---
+id: aag-java-call
+language: Java
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: method_invocation
+  has: { field: name, pattern: $NAME }
+  not: { has: { field: object, pattern: $_OBJ } }
+---
+id: aag-java-member-call
+language: Java
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: method_invocation
+  all: [{ has: { field: object, pattern: $RECV } }, { has: { field: name, pattern: $NAME } }]
+---
+id: aag-java-new
+language: Java
+metadata: { aa: ref, rel: instantiates }
+rule:
+  kind: object_creation_expression
+  has:
+    field: type
+    any:
+      - { kind: type_identifier, pattern: $NAME }
+      - { kind: generic_type, has: { kind: type_identifier, pattern: $NAME } }
+---
+id: aag-java-new-qualified
+language: Java
+metadata: { aa: ref, rel: instantiates }
+rule:
+  kind: object_creation_expression
+  has: { field: type, kind: scoped_type_identifier, pattern: $NAME }
+---
+id: aag-java-method-reference
+language: Java
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: method_reference
+  all:
+    - has: { nthChild: 1, any: [{ kind: identifier }, { kind: type_identifier }, { kind: field_access }], pattern: $RECV }
+    - has: { nthChild: { position: 1, reverse: true }, kind: identifier, pattern: $NAME }
+
+# ------------------------------------------------------------------ doc comments
+---
+id: aag-java-doc
+language: Java
+metadata: { aa: doc, style: doc }
+rule: { kind: block_comment, regex: '^/\*\*' }

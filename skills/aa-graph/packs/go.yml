@@ -1,0 +1,168 @@
+# AAstack graph pack: Go.
+#
+# Same format as typescript.yml (see there for the meaning of `metadata`).
+# - `type X struct{}` is a struct, `type X interface{}` an interface, any other `type X ...` or
+#   `type X = Y` a type. Struct fields (one fact per name) are fields; interface methods are methods.
+# - Methods carry their receiver type in $RECV, so graph.jq attaches them to that type even when it is
+#   declared in another file of the package. Receiver pointers and type parameters are stripped.
+# - Embedded struct fields and embedded interfaces are `extends` bases (method promotion).
+# - Package-level `const` names are constants, `var` names variables; inside functions they are locals.
+# - Imports: `import "a/b"` (local name = last path segment, resolved by graph.jq) and `import x "a/b"`.
+# - Composite literals `T{...}` / `pkg.T{...}` are instantiations. Doc comments are the `//` lines
+#   directly above a declaration (style line).
+
+# ------------------------------------------------------------------ definitions
+id: aag-go-struct
+language: Go
+metadata: { aa: def, kind: struct }
+rule: { kind: type_spec, all: [{ has: { field: name, pattern: $NAME } }, { has: { field: type, kind: struct_type } }] }
+---
+id: aag-go-interface
+language: Go
+metadata: { aa: def, kind: interface }
+rule: { kind: type_spec, all: [{ has: { field: name, pattern: $NAME } }, { has: { field: type, kind: interface_type } }] }
+---
+id: aag-go-type
+language: Go
+metadata: { aa: def, kind: type }
+rule:
+  kind: type_spec
+  has: { field: name, pattern: $NAME }
+  not: { has: { field: type, any: [{ kind: struct_type }, { kind: interface_type }] } }
+---
+id: aag-go-type-alias
+language: Go
+metadata: { aa: def, kind: type }
+rule: { kind: type_alias, has: { field: name, pattern: $NAME } }
+---
+id: aag-go-function
+language: Go
+metadata: { aa: def, kind: function }
+rule: { kind: function_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-go-method
+language: Go
+metadata: { aa: def, kind: method }
+rule:
+  kind: method_declaration
+  all:
+    - has: { field: name, pattern: $NAME }
+    - has:
+        field: receiver
+        has:
+          kind: parameter_declaration
+          has:
+            field: type
+            any:
+              - { kind: type_identifier, pattern: $RECV }
+              - { kind: generic_type, has: { field: type, pattern: $RECV } }
+              - { kind: pointer_type, has: { kind: type_identifier, pattern: $RECV } }
+              - { kind: pointer_type, has: { kind: generic_type, has: { field: type, pattern: $RECV } } }
+---
+id: aag-go-interface-method
+language: Go
+metadata: { aa: def, kind: method }
+rule: { kind: method_elem, has: { field: name, pattern: $NAME } }
+---
+id: aag-go-field
+language: Go
+metadata: { aa: def, kind: field }
+rule:
+  kind: field_identifier
+  pattern: $NAME
+  inside: { kind: field_declaration, field: name, inside: { kind: field_declaration_list } }
+---
+id: aag-go-const
+language: Go
+metadata: { aa: def, kind: constant }
+rule:
+  kind: identifier
+  pattern: $NAME
+  inside: { kind: const_spec, field: name, inside: { kind: const_declaration, inside: { kind: source_file } } }
+---
+id: aag-go-var
+language: Go
+metadata: { aa: def, kind: variable }
+rule:
+  kind: identifier
+  pattern: $NAME
+  inside: { kind: var_spec, field: name, inside: { kind: var_declaration, inside: { kind: source_file } } }
+
+# ------------------------------------------------------------------ embedding (bases)
+---
+id: aag-go-embedded-field
+language: Go
+metadata: { aa: base, rel: extends }
+rule:
+  kind: field_declaration
+  not: { has: { field: name, kind: field_identifier } }
+  has:
+    field: type
+    any:
+      - { kind: type_identifier, pattern: $NAME }
+      - { kind: qualified_type, pattern: $NAME }
+      - { kind: pointer_type, has: { any: [{ kind: type_identifier }, { kind: qualified_type }], pattern: $NAME } }
+---
+id: aag-go-embedded-interface
+language: Go
+metadata: { aa: base, rel: extends }
+rule:
+  kind: type_elem
+  has: { any: [{ kind: type_identifier }, { kind: qualified_type }], pattern: $NAME }
+  inside: { kind: interface_type }
+
+# ------------------------------------------------------------------ imports
+---
+id: aag-go-import
+language: Go
+metadata: { aa: import }
+rule:
+  kind: import_spec
+  has: { field: path, pattern: $SRC }
+  not: { has: { field: name, pattern: $_N } }
+---
+id: aag-go-import-named
+language: Go
+metadata: { aa: import }
+rule:
+  kind: import_spec
+  all: [{ has: { field: path, pattern: $SRC } }, { has: { field: name, pattern: $ALIAS } }]
+
+# ------------------------------------------------------------------ references
+---
+id: aag-go-call
+language: Go
+metadata: { aa: ref, rel: calls }
+rule: { kind: call_expression, has: { field: function, kind: identifier, pattern: $NAME } }
+---
+id: aag-go-selector-call
+language: Go
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  has:
+    field: function
+    kind: selector_expression
+    all: [{ has: { field: operand, pattern: $RECV } }, { has: { field: field, pattern: $NAME } }]
+---
+id: aag-go-composite
+language: Go
+metadata: { aa: ref, rel: instantiates }
+rule: { kind: composite_literal, has: { field: type, kind: type_identifier, pattern: $NAME } }
+---
+id: aag-go-composite-qualified
+language: Go
+metadata: { aa: ref, rel: instantiates }
+rule:
+  kind: composite_literal
+  has:
+    field: type
+    kind: qualified_type
+    all: [{ has: { field: package, pattern: $RECV } }, { has: { field: name, pattern: $NAME } }]
+
+# ------------------------------------------------------------------ doc comments
+---
+id: aag-go-doc
+language: Go
+metadata: { aa: doc, style: line }
+rule: { kind: comment }

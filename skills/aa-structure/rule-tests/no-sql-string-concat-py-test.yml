@@ -1,0 +1,12 @@
+id: no-sql-string-concat-py
+valid:
+  - "cur.execute('SELECT * FROM users WHERE id = %s', (uid,))"
+  - "cur.execute('SELECT * FROM users WHERE id = :id', {'id': uid})"
+  - "cur.execute('SELECT * FROM ' + 'users')"
+  - "logger.info('selected %s rows from table' % n)"
+invalid:
+  - "cur.execute('SELECT * FROM users WHERE id = ' + uid)"
+  - "cur.execute(f'SELECT * FROM users WHERE id = {uid}')"
+  - "cur.execute('SELECT * FROM users WHERE id = %s' % uid)"
+  - "cur.execute('DELETE FROM users WHERE id = {}'.format(uid))"
+  - "session.execute(text(f'SELECT * FROM t WHERE name = {name}'))"

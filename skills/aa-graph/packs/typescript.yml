@@ -179,7 +179,9 @@ metadata: { aa: base, rel: implements }
 rule:
   kind: type_identifier
   pattern: $NAME
-  inside: { kind: implements_clause }
+  any:
+    - inside: { kind: implements_clause }
+    - inside: { kind: generic_type, field: name, inside: { kind: implements_clause } }   # Iterable<Line>
 
 # ------------------------------------------------------------------ imports
 ---

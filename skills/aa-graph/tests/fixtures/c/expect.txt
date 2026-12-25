@@ -1,0 +1,36 @@
+# C fixture (format: tests/lib/expect.jq)
+node main.c                              file
+node util/str.h                          file
+node main.c::main                        function
+node util/str.c::str_dup                 function
+node util/str.c::str_len                 function
+node util/str.c::calls                   variable
+node util/str.h::STR_MAX                 constant
+nonode util/str.h::UTIL_STR_H            # header guards are not constants
+nonode util/str.h::str_dup               # prototypes are not nodes
+node model/point.h::point_t              struct
+node model/point.h::point_t.x            field
+node model/point.h::color                enum
+node model/point.h::color.RED            constant
+node model/point.h::coord_t              type
+node model/point.h::SQUARE               function
+node model/point.c::ORIGIN_X             constant
+node model/point.c::point_make           function
+nonode model/point.c::p                  # locals are not nodes
+field model/point.c::point_norm2 exported false
+field util/str.c::calls exported false
+field util/str.c::str_len exported true
+field util/str.c::str_len doc true
+field model/point.h::point_t doc true
+field main.c::main doc true
+field model/point.c::point_make doc false
+edge imports main.c util/str.h resolved
+edge imports main.c model/point.h resolved
+edge imports util/str.c util/str.h resolved
+edge imports model/point.c model/point.h resolved
+nonode std:c/stdio.h                     # system headers only with --std
+edge calls util/str.c::str_dup util/str.c::str_len local
+edge calls main.c::main util/str.c::str_dup unique
+edge calls main.c::main model/point.c::point_make unique
+edge calls model/point.c::point_norm2 model/point.h::SQUARE import
+count function == 6

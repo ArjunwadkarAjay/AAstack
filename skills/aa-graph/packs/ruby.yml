@@ -1,0 +1,184 @@
+# AAstack graph pack: Ruby.
+#
+# Same format as typescript.yml (see there for the meaning of `metadata`).
+# - A module is a node only when it holds no class or module: namespace modules (`module Shop`) are
+#   left out, so the classes inside them stay top-level names that requires can resolve.
+# - `def` inside a class or module is a method, at top level a function; `private def x` is not exported.
+# - include / extend / prepend are `implements` bases; `X.new` instantiates X.
+# - Comments directly above a definition are its docs (YARD style).
+# - attr_reader / attr_accessor fields use a transform (the symbol without its colon), which the
+#   graph builder does not read yet, so they produce nothing for now.
+
+# ------------------------------------------------------------------ definitions
+id: aag-rb-class
+language: Ruby
+metadata: { aa: def, kind: class }
+rule:
+  kind: class
+  has:
+    field: name
+    any:
+      - { kind: constant, pattern: $NAME }
+      - { kind: scope_resolution, has: { field: name, pattern: $NAME } }
+---
+id: aag-rb-module
+language: Ruby
+metadata: { aa: def, kind: module }
+rule:
+  kind: module
+  has:
+    field: name
+    any:
+      - { kind: constant, pattern: $NAME }
+      - { kind: scope_resolution, has: { field: name, pattern: $NAME } }
+  not: { has: { any: [{ kind: class }, { kind: module }], stopBy: end } }
+---
+id: aag-rb-method
+language: Ruby
+metadata: { aa: def, kind: method }
+rule:
+  any: [{ kind: method }, { kind: singleton_method }]
+  has: { field: name, pattern: $NAME }
+  inside: { any: [{ kind: class }, { kind: module }, { kind: singleton_class }], stopBy: end }
+  not: { inside: { kind: argument_list, inside: { kind: call, has: { field: method, regex: '^(private|protected|private_class_method)$' } } } }
+---
+# private def helper  (the call is matched, so the signature starts with `private`)
+id: aag-rb-private-method
+language: Ruby
+metadata: { aa: def, kind: method }
+rule:
+  kind: call
+  has: { field: method, regex: '^(private|protected|private_class_method)$' }
+  all:
+    - has:
+        field: arguments
+        has: { any: [{ kind: method }, { kind: singleton_method }], has: { field: name, pattern: $NAME } }
+---
+id: aag-rb-function
+language: Ruby
+metadata: { aa: def, kind: function }
+rule:
+  kind: method
+  has: { field: name, pattern: $NAME }
+  not: { inside: { any: [{ kind: class }, { kind: module }, { kind: singleton_class }], stopBy: end } }
+---
+id: aag-rb-constant
+language: Ruby
+metadata: { aa: def, kind: constant }
+rule:
+  kind: assignment
+  has: { field: left, kind: constant, pattern: $NAME }
+---
+# attr_accessor :items  (inert until transformed metavariables are read; see the header)
+id: aag-rb-attr
+language: Ruby
+metadata: { aa: def, kind: field }
+rule:
+  kind: simple_symbol
+  pattern: $SYM
+  inside:
+    kind: argument_list
+    inside: { kind: call, has: { field: method, regex: '^attr_(reader|writer|accessor)$' } }
+transform:
+  NAME: { substring: { source: $SYM, startChar: 1 } }
+
+# ------------------------------------------------------------------ base types
+---
+id: aag-rb-superclass
+language: Ruby
+metadata: { aa: base, rel: extends }
+rule:
+  any: [{ kind: constant }, { kind: scope_resolution }]
+  pattern: $NAME
+  inside: { kind: superclass }
+---
+id: aag-rb-mixin
+language: Ruby
+metadata: { aa: base, rel: implements }
+rule:
+  any: [{ kind: constant }, { kind: scope_resolution }]
+  pattern: $NAME
+  inside:
+    kind: argument_list
+    inside:
+      kind: call
+      not: { has: { field: receiver, pattern: $_R } }
+      has: { field: method, regex: '^(include|extend|prepend)$' }
+
+# ------------------------------------------------------------------ imports
+---
+id: aag-rb-require
+language: Ruby
+metadata: { aa: import, form: module }
+rule:
+  kind: call
+  not: { has: { field: receiver, pattern: $_R } }
+  all:
+    - has: { field: method, regex: '^(require|load)$' }
+    - has: { field: arguments, has: { kind: string, pattern: $SRC } }
+---
+id: aag-rb-require-relative
+language: Ruby
+metadata: { aa: import, form: relative }
+rule:
+  kind: call
+  not: { has: { field: receiver, pattern: $_R } }
+  all:
+    - has: { field: method, regex: '^require_relative$' }
+    - has: { field: arguments, has: { kind: string, pattern: $SRC } }
+
+# ------------------------------------------------------------------ references
+---
+id: aag-rb-call
+language: Ruby
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call
+  not: { has: { field: receiver, pattern: $_R } }
+  has:
+    field: method
+    kind: identifier
+    pattern: $NAME
+    not: { regex: '^(require|require_relative|load|include|extend|prepend|attr_reader|attr_writer|attr_accessor|private|protected|public|module_function|private_class_method|private_constant|new|raise|puts|print|p|pp|lambda|proc|loop|define_method)$' }
+---
+id: aag-rb-member-call
+language: Ruby
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call
+  all:
+    - has: { field: receiver, not: { kind: scope_resolution }, pattern: $RECV }
+    - has: { field: method, kind: identifier, pattern: $NAME, not: { regex: '^new$' } }
+---
+# Shop::Money.round(1): the receiver is the last constant
+id: aag-rb-scoped-call
+language: Ruby
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call
+  all:
+    - has: { field: receiver, kind: scope_resolution, has: { field: name, pattern: $RECV } }
+    - has: { field: method, kind: identifier, pattern: $NAME, not: { regex: '^new$' } }
+---
+# Money.new(1) / Shop::Money.new(1)
+id: aag-rb-new
+language: Ruby
+metadata: { aa: ref, rel: instantiates }
+rule:
+  kind: call
+  all:
+    - has: { field: method, regex: '^new$' }
+    - has:
+        field: receiver
+        any:
+          - { kind: constant, pattern: $NAME }
+          - { kind: scope_resolution, has: { field: name, pattern: $NAME } }
+
+# ------------------------------------------------------------------ doc comments
+---
+id: aag-rb-doc
+language: Ruby
+metadata: { aa: doc, style: line }
+rule:
+  kind: comment
+  not: { regex: '^#(!|\s*(frozen_string_literal|encoding|rubocop:|-\*-))' }

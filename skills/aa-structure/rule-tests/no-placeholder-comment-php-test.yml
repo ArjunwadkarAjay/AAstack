@@ -1,0 +1,19 @@
+id: no-placeholder-comment-php
+valid:
+  - "<?php\n// Compute the total price.\n$x = 1;"
+  - "<?php\n// TODO(#123): retry on 503\n$x = 1;"
+  - "<?php\n// TODO: implement retry with backoff (#42)\n$x = 1;"
+  - "<?php\n// The rest of the code assumes a sorted list.\n$x = 1;"
+  - "<?php\n// spread ...rest into the call\n$x = 1;"
+  - "<?php\n/* Methods to be implemented by subclasses. */\n$x = 1;"
+invalid:
+  - "<?php\n// ... rest of code\n$x = 1;"
+  - "<?php\n// ...existing code...\n$x = 1;"
+  - "<?php\n/* ... */\n$x = 1;"
+  - "<?php\n// ...\n$x = 1;"
+  - "<?php\n// TODO: implement\n$x = 1;"
+  - "<?php\n// TODO implement this function\n$x = 1;"
+  - "<?php\n// implementation goes here\n$x = 1;"
+  - "<?php\n// Add your logic here\n$x = 1;"
+  - "<?php\n// rest of the file unchanged\n$x = 1;"
+  - "<?php\n// (code omitted for brevity)\n$x = 1;"

@@ -1,0 +1,6 @@
+id: max-params-java
+valid:
+  - "class A { void f(int a, int b, int c, int d, int e) {} }"
+invalid:
+  - "class A { void f(int a, int b, int c, int d, int e, int g) {} }"
+  - "class A { A(int a, int b, int c, int d, int e, String... rest) {} }"

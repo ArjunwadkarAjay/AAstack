@@ -1,0 +1,61 @@
+# Swift fixture (format: tests/lib/expect.jq)
+node .                                          repo
+node Sources/ShopCore                           dir
+field . ecosystem                               "swift"
+
+# definitions: struct, class, enum, protocol, nested type, init, properties, extension methods
+node Sources/ShopCore/Money.swift::Money        struct
+node Sources/ShopCore/Money.swift::Money.init   method
+node Sources/ShopCore/Money.swift::Money.cents  field
+node Sources/ShopCore/Money.swift::Money.zero   field
+node Sources/ShopCore/Money.swift::Priced       protocol
+node Sources/ShopCore/Money.swift::Priced.price method
+node Sources/ShopCore/Money.swift::Priced.label field
+node Sources/ShopCore/Money.swift::Cents        type
+node Sources/ShopCore/Money.swift::centsPerUnit constant
+node Sources/ShopCore/Money.swift::roundings    variable
+node Sources/ShopCore/Cart.swift::Cart          class
+node Sources/ShopCore/Cart.swift::Cart.Line     struct
+node Sources/ShopCore/Cart.swift::Cart.Line.sku field
+node Sources/ShopCore/Cart.swift::CartError     enum
+node Sources/ShopCore/Cart.swift::Cart.upload   method
+field Sources/ShopCore/Cart.swift::Cart.upload parent "Sources/ShopCore/Cart.swift::Cart"
+node Sources/ShopApp/main.swift::checkout       function
+nonode Sources/ShopApp/main.swift::cart         # locals are not nodes
+
+# visibility (private / fileprivate) and /// docs
+field Sources/ShopCore/Money.swift::Money.cents exported false
+field Sources/ShopCore/Money.swift::Money.rounded exported false
+field Sources/ShopCore/Cart.swift::Cart.touch exported false
+field Sources/ShopCore/Money.swift::Money.plus exported true
+field Sources/ShopCore/Money.swift::Money doc true
+field Sources/ShopCore/Money.swift::Priced.price doc true
+field Sources/ShopCore/Cart.swift::Cart doc true
+field Sources/ShopApp/main.swift::checkout doc true
+field Sources/ShopCore/Money.swift::Money.plus doc false
+
+# imports: modules of the package, Package.swift dependencies, the standard library
+edge imports Sources/ShopApp/main.swift Sources/ShopCore resolved
+edge imports Sources/ShopCore/Cart.swift ext:swift/github.com/Alamofire/Alamofire external
+edge imports Sources/ShopApp/main.swift ext:swift/github.com/apple/swift-argument-parser external
+field ext:swift/github.com/Alamofire/Alamofire purl "pkg:swift/github.com/Alamofire/Alamofire"
+edge depends_on . ext:swift/github.com/Alamofire/Alamofire manifest
+nonode ext:swift/Alamofire
+nonode ext:swift/PackageDescription
+
+# calls, instantiation, inheritance, conformance
+edge calls Sources/ShopCore/Cart.swift::Cart.add Sources/ShopCore/Cart.swift::Cart.count local
+edge calls Sources/ShopCore/Cart.swift::Cart.add Sources/ShopCore/Cart.swift::Cart.touch local
+edge instantiates Sources/ShopCore/Cart.swift::Cart.add Sources/ShopCore/Cart.swift::Cart.Line local
+edge calls Sources/ShopCore/Money.swift::Money.rounded Sources/ShopCore/Money.swift::roundCents local
+edge instantiates Sources/ShopCore/Money.swift::Money.plus Sources/ShopCore/Money.swift::Money local
+edge calls Sources/ShopCore/Cart.swift::Cart.price Sources/ShopCore/Money.swift::Money.plus unique
+edge calls Sources/ShopApp/main.swift::checkout Sources/ShopApp/main.swift::report local
+edge calls Sources/ShopApp/main.swift::checkout Sources/ShopCore/Cart.swift::Cart.add unique
+edge calls Sources/ShopApp/main.swift::report Sources/ShopCore/Money.swift::Money.value unique
+edge extends Sources/ShopCore/Cart.swift::Cart Sources/ShopCore/Cart.swift::Entity local
+edge implements Sources/ShopCore/Cart.swift::Cart Sources/ShopCore/Money.swift::Priced unique
+field Sources/ShopCore/Cart.swift::Cart externalBases ["CustomStringConvertible"]
+edge instantiates Sources/ShopApp/main.swift::checkout Sources/ShopCore/Cart.swift::Cart import
+edge calls Sources/ShopCore/Cart.swift::Cart.upload Sources/ShopCore/Cart.swift::Cart.touch local
+# KNOWN GAP: computed properties declared in extensions (Cart.description) are not extracted.

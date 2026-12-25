@@ -1,0 +1,67 @@
+# AAstack graph pack: Hcl (Terraform). Format and metadata: see typescript.yml.
+# resource/data blocks -> type named by their label (aws_s3_bucket "logs" -> logs); variable/output/module/locals entries -> defs;
+# module sources are imports (local paths resolve; registry sources stay external).
+# Note: graph-build.sh does not scan Hcl files yet (see the source filter after lang.tsv).
+id: aag-hcl-resource
+language: Hcl
+metadata: { aa: def, kind: type }
+rule:
+  kind: block
+  all:
+    - has: { kind: identifier, nthChild: 1, regex: '^(resource|data)$' }
+    - has: { kind: string_lit, nthChild: 3, has: { kind: template_literal, pattern: $NAME } }
+---
+id: aag-hcl-variable
+language: Hcl
+metadata: { aa: def, kind: variable }
+rule:
+  kind: block
+  all:
+    - has: { kind: identifier, nthChild: 1, regex: '^variable$' }
+    - has: { kind: string_lit, nthChild: 2, has: { kind: template_literal, pattern: $NAME } }
+---
+id: aag-hcl-output
+language: Hcl
+metadata: { aa: def, kind: constant }
+rule:
+  kind: block
+  all:
+    - has: { kind: identifier, nthChild: 1, regex: '^output$' }
+    - has: { kind: string_lit, nthChild: 2, has: { kind: template_literal, pattern: $NAME } }
+---
+id: aag-hcl-module
+language: Hcl
+metadata: { aa: def, kind: module }
+rule:
+  kind: block
+  all:
+    - has: { kind: identifier, nthChild: 1, regex: '^module$' }
+    - has: { kind: string_lit, nthChild: 2, has: { kind: template_literal, pattern: $NAME } }
+---
+id: aag-hcl-local
+language: Hcl
+metadata: { aa: def, kind: variable }
+rule:
+  kind: identifier
+  pattern: $NAME
+  inside:
+    kind: attribute
+    inside: { kind: body, inside: { kind: block, has: { kind: identifier, nthChild: 1, regex: '^locals$' } } }
+  nthChild: 1
+---
+id: aag-hcl-module-source
+language: Hcl
+metadata: { aa: import, form: module }
+rule:
+  kind: template_literal
+  pattern: $SRC
+  inside:
+    stopBy: end
+    kind: attribute
+    has: { kind: identifier, nthChild: 1, regex: '^source$' }
+    inside: { kind: body, inside: { kind: block, has: { kind: identifier, nthChild: 1, regex: '^module$' } } }
+---
+id: aag-hcl-doc
+language: Hcl
+metadata: { aa: doc, style: line }
+rule: { kind: comment, regex: '^(#|//)' }

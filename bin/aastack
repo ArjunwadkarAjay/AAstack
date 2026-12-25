@@ -80,7 +80,7 @@ doctor() {
   else row ast-grep MISSING "npm i -g @ast-grep/cli | pip install ast-grep-cli | brew install ast-grep | cargo install ast-grep --locked"; bad=1; fi
   echo "optional:"
   for c in curl trivy syft python3 node docker claude; do
-    if command -v "$c" >/dev/null 2>&1; then row "$c" ok "$("$c" --version 2>/dev/null | head -n 1)"
+    if command -v "$c" >/dev/null 2>&1; then row "$c" ok "$("$c" --version 2>/dev/null | head -n 1 | cut -c1-48)"
     else
       case "$c" in
         curl) v="aa-vapt registry lookups" ;; trivy) v="aa-vapt scans: aastack vapt install" ;;

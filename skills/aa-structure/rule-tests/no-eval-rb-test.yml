@@ -1,0 +1,9 @@
+id: no-eval-rb
+valid:
+  - "obj.instance_eval { @x }"
+  - "JSON.parse(text)"
+  - "calculator.eval(expr)"
+invalid:
+  - "eval(code)"
+  - "Kernel.eval(code)"
+  - "obj.instance_eval(\"@x\")"

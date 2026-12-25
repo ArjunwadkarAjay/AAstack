@@ -1,0 +1,8 @@
+id: layer-domain-imports-py
+valid:
+  - "from .money import Money"
+  - "import dataclasses"
+invalid:
+  - "from ..infra import db"
+  - "from app.ui.forms import Form"
+  - "import app.infra.repo as repo"

@@ -1,0 +1,83 @@
+# AAstack graph pack: Elixir. Format and metadata: see typescript.yml.
+# defmodule -> module (nested modules nest), def/defp/defmacro -> function (exported unless defp),
+# module attributes -> constant, alias/import/require/use -> import by module name.
+id: aag-ex-module
+language: Elixir
+metadata: { aa: def, kind: module }
+rule:
+  kind: call
+  all:
+    - has: { field: target, kind: identifier, regex: '^(defmodule|defprotocol)$' }
+    - has: { kind: arguments, has: { kind: alias, pattern: $NAME } }
+---
+id: aag-ex-function
+language: Elixir
+metadata: { aa: def, kind: function }
+rule:
+  kind: call
+  all:
+    - has: { field: target, kind: identifier, regex: '^(def|defp|defmacro|defmacrop|defguard|defguardp|defdelegate)$' }
+    - has:
+        kind: arguments
+        any:
+          - has: { kind: call, nthChild: 1, has: { field: target, kind: identifier, pattern: $NAME } }
+          - has: { kind: identifier, nthChild: 1, pattern: $NAME }
+          - has: { kind: binary_operator, nthChild: 1, has: { field: left, kind: call, has: { field: target, kind: identifier, pattern: $NAME } } }
+---
+# @max 10  (module attributes other than the documentation/typing ones)
+id: aag-ex-attribute
+language: Elixir
+metadata: { aa: def, kind: constant }
+rule:
+  kind: unary_operator
+  regex: '^@'
+  has:
+    field: operand
+    kind: call
+    has: { field: target, kind: identifier, pattern: $NAME, not: { regex: '^(doc|moduledoc|typedoc|spec|type|typep|opaque|impl|behaviour|callback|macrocallback|derive|enforce_keys|external_resource|compile|dialyzer|deprecated|since|on_load|before_compile|after_compile|optional_callbacks)$' } }
+---
+id: aag-ex-import
+language: Elixir
+metadata: { aa: import, form: module }
+rule:
+  kind: call
+  all:
+    - has: { field: target, kind: identifier, regex: '^(alias|import|require|use)$' }
+    - has: { kind: arguments, has: { kind: alias, nthChild: 1, pattern: $SRC } }
+  not: { inside: { kind: call, stopBy: end, has: { field: target, regex: '^(def|defp|defmacro|defmacrop)$' } } }
+---
+id: aag-ex-call
+language: Elixir
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call
+  has:
+    field: target
+    kind: identifier
+    pattern: $NAME
+    not: { regex: '^(def|defp|defmacro|defmacrop|defguard|defguardp|defdelegate|defmodule|defprotocol|defimpl|defstruct|defexception|defoverridable|alias|import|require|use|if|unless|case|cond|with|for|fn|quote|unquote|raise|reraise|throw|try|receive|send|spawn|super|is_[a-z_]+|to_string|elem|hd|tl|length|map_size|not|and|or|in)$' }
+  all:
+    - not: { inside: { kind: unary_operator, regex: '^@', stopBy: { kind: call, not: { has: { field: target, regex: '^[a-z_]+$' } } } } }
+    # the head of a definition (def add(a, b) / def add(a) when ...) is not a call
+    - not: { inside: { kind: arguments, inside: { kind: call, has: { field: target, regex: '^(def|defp|defmacro|defmacrop|defguard|defguardp|defdelegate)$' } } } }
+    - not: { inside: { kind: binary_operator, inside: { kind: arguments, inside: { kind: call, has: { field: target, regex: '^(def|defp|defmacro|defmacrop|defguard|defguardp)$' } } } } }
+---
+id: aag-ex-remote-call
+language: Elixir
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call
+  has:
+    field: target
+    kind: dot
+    all: [{ has: { field: left, pattern: $RECV } }, { has: { field: right, kind: identifier, pattern: $NAME } }]
+---
+id: aag-ex-doc
+language: Elixir
+metadata: { aa: doc, style: doc }
+rule: { kind: unary_operator, regex: '^@doc\b', not: { regex: '^@doc\s+false' } }
+---
+id: aag-ex-moduledoc
+language: Elixir
+metadata: { aa: doc, style: docstring }
+rule: { kind: unary_operator, regex: '^@moduledoc\b', not: { regex: '^@moduledoc\s+false' } }

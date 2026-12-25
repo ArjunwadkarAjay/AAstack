@@ -1,0 +1,179 @@
+# AAstack graph pack: Scala (2 and 3).
+#
+# Same format as typescript.yml (see there for the meaning of `metadata`).
+# - class / case class -> class, trait -> interface, object -> object, enum (Scala 3) -> enum,
+#   `type X = ...` -> type, def -> function (a method when inside a type).
+# - val/var in a class, trait or object body -> field; top-level val -> constant, var -> variable;
+#   `val`/`var` constructor parameters and all case-class parameters -> field.
+# - Imports: the grammar has no node for the dotted path, so $SRC is the whole declaration
+#   (graph.jq strips `import `): `import a.b.C`, `import a.b.{C, D => E}` (one fact per selector),
+#   `import a.b._` / `import a.b.*` (form wildcard).
+# - `extends A with B` -> extends; graph.jq turns bases naming a trait into implements.
+# - Calls: `f(x)`, `x.f(y)`; `new C(..)` instantiates; `C(..)` of a case class becomes an instantiation in graph.jq.
+#   Parameterless calls (`xs.size`) look like field reads and are not recorded.
+# - Scaladoc `/** ... */` documents the declaration that follows it.
+
+# ------------------------------------------------------------------ definitions
+id: aag-scala-class
+language: Scala
+metadata: { aa: def, kind: class }
+rule: { kind: class_definition, has: { field: name, pattern: $NAME } }
+---
+id: aag-scala-trait
+language: Scala
+metadata: { aa: def, kind: interface }
+rule: { kind: trait_definition, has: { field: name, pattern: $NAME } }
+---
+id: aag-scala-object
+language: Scala
+metadata: { aa: def, kind: object }
+rule: { kind: object_definition, has: { field: name, pattern: $NAME } }
+---
+id: aag-scala-enum
+language: Scala
+metadata: { aa: def, kind: enum }
+rule: { kind: enum_definition, has: { field: name, pattern: $NAME } }
+---
+id: aag-scala-enum-case
+language: Scala
+metadata: { aa: def, kind: constant }
+rule:
+  any: [{ kind: simple_enum_case }, { kind: full_enum_case }]
+  has: { field: name, pattern: $NAME }
+---
+id: aag-scala-type
+language: Scala
+metadata: { aa: def, kind: type }
+rule: { kind: type_definition, has: { field: name, pattern: $NAME } }
+---
+id: aag-scala-function
+language: Scala
+metadata: { aa: def, kind: function }
+rule:
+  any: [{ kind: function_definition }, { kind: function_declaration }]
+  has: { field: name, pattern: $NAME }
+---
+id: aag-scala-member
+language: Scala
+metadata: { aa: def, kind: field }
+rule:
+  any: [{ kind: val_definition }, { kind: var_definition }, { kind: val_declaration }, { kind: var_declaration }]
+  has: { field: pattern, kind: identifier, pattern: $NAME }
+  inside: { kind: template_body }
+---
+id: aag-scala-member-declared
+language: Scala
+metadata: { aa: def, kind: field }
+rule:
+  any: [{ kind: val_declaration }, { kind: var_declaration }]
+  has: { field: name, kind: identifier, pattern: $NAME }
+  inside: { kind: template_body }
+---
+id: aag-scala-top-val
+language: Scala
+metadata: { aa: def, kind: constant }
+rule:
+  kind: val_definition
+  has: { field: pattern, kind: identifier, pattern: $NAME }
+  inside: { any: [{ kind: compilation_unit }, { kind: package_clause }] }
+---
+id: aag-scala-top-var
+language: Scala
+metadata: { aa: def, kind: variable }
+rule:
+  kind: var_definition
+  has: { field: pattern, kind: identifier, pattern: $NAME }
+  inside: { any: [{ kind: compilation_unit }, { kind: package_clause }] }
+---
+id: aag-scala-class-parameter
+language: Scala
+metadata: { aa: def, kind: field }
+rule:
+  kind: class_parameter
+  has: { field: name, pattern: $NAME }
+  any:
+    - regex: '^(\s*\S+\s+)*?(val|var)\b'
+    - inside: { kind: class_parameters, inside: { kind: class_definition, regex: '^[^(\[{=]*\bcase\s+class\b' } }
+
+# ------------------------------------------------------------------ bases
+---
+id: aag-scala-extends
+language: Scala
+metadata: { aa: base, rel: extends }
+rule:
+  any:
+    - { kind: type_identifier, inside: { kind: extends_clause, field: type } }
+    - { kind: stable_type_identifier, inside: { kind: extends_clause, field: type } }
+    - { kind: type_identifier, inside: { kind: generic_type, field: type, inside: { kind: extends_clause, field: type } } }
+  pattern: $NAME
+
+# ------------------------------------------------------------------ imports
+---
+id: aag-scala-import
+language: Scala
+metadata: { aa: import }
+rule:
+  kind: import_declaration
+  pattern: $SRC
+  has: { field: path, kind: identifier, nthChild: { position: 1, reverse: true }, pattern: $NAME }
+  not: { has: { any: [{ kind: namespace_selectors }, { kind: namespace_wildcard }] } }
+---
+id: aag-scala-import-selector
+language: Scala
+metadata: { aa: import }
+rule:
+  kind: identifier
+  pattern: $NAME
+  inside: { kind: namespace_selectors, inside: { kind: import_declaration, pattern: $SRC } }
+---
+id: aag-scala-import-renamed
+language: Scala
+metadata: { aa: import }
+rule:
+  kind: arrow_renamed_identifier
+  all: [{ has: { field: name, pattern: $NAME } }, { has: { field: alias, pattern: $ALIAS } }]
+  inside: { kind: namespace_selectors, inside: { kind: import_declaration, pattern: $SRC } }
+---
+id: aag-scala-import-wildcard
+language: Scala
+metadata: { aa: import, form: wildcard }
+rule:
+  kind: import_declaration
+  pattern: $SRC
+  has: { kind: namespace_wildcard }
+
+# ------------------------------------------------------------------ references
+---
+id: aag-scala-call
+language: Scala
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  has: { field: function, kind: identifier, pattern: $NAME }
+---
+id: aag-scala-member-call
+language: Scala
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  has:
+    field: function
+    kind: field_expression
+    all: [{ has: { field: value, pattern: $RECV } }, { has: { field: field, pattern: $NAME } }]
+---
+id: aag-scala-new
+language: Scala
+metadata: { aa: ref, rel: instantiates }
+rule:
+  kind: instance_expression
+  has:
+    any:
+      - { kind: type_identifier, pattern: $NAME }
+      - { kind: generic_type, has: { field: type, pattern: $NAME } }
+
+# ------------------------------------------------------------------ doc comments
+---
+id: aag-scala-doc
+language: Scala
+metadata: { aa: doc, style: doc }
+rule: { kind: block_comment, regex: '^/\*\*' }

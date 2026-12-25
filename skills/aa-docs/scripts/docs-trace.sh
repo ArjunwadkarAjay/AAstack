@@ -20,7 +20,7 @@
 # appended (under "## Traceability (generated)") when testcases.md has none. Output is sorted the
 # same way every run, so `--check` (and docs-check) can tell when it is stale.
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../../../lib/common.sh
 . "$HERE/../../../lib/common.sh"
 # shellcheck source=../lib/docs-common.sh

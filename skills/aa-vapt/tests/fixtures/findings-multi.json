@@ -1,0 +1,214 @@
+{
+  "format": "aastack.vapt.findings/v1",
+  "generatedAt": "2026-12-24T00:00:00Z",
+  "findings": [
+    {
+      "key": "CVE-2023-32681|pkg:pypi/requests@2.25.0",
+      "id": "CVE-2023-32681",
+      "aliases": [],
+      "purl": "pkg:pypi/requests@2.25.0",
+      "name": "requests",
+      "version": "2.25.0",
+      "ecosystem": "pypi",
+      "severity": "medium",
+      "cvss": null,
+      "fixed_versions": [
+        "2.31.0"
+      ],
+      "direct": true,
+      "introduced_by": [],
+      "paths": [],
+      "locations": [],
+      "title": "requests advisory",
+      "url": null,
+      "references": [],
+      "cwes": []
+    },
+    {
+      "key": "CVE-2023-44487|pkg:golang/golang.org/x/net@v0.17.0",
+      "id": "CVE-2023-44487",
+      "aliases": [],
+      "purl": "pkg:golang/golang.org/x/net@v0.17.0",
+      "name": "golang.org/x/net",
+      "version": "v0.17.0",
+      "ecosystem": "golang",
+      "severity": "high",
+      "cvss": null,
+      "fixed_versions": [
+        "0.23.0"
+      ],
+      "direct": false,
+      "introduced_by": [
+        "github.com/gin-gonic/gin@v1.9.0"
+      ],
+      "paths": [],
+      "locations": [],
+      "title": "golang.org/x/net advisory",
+      "url": null,
+      "references": [],
+      "cwes": []
+    },
+    {
+      "key": "CVE-2021-25900|pkg:cargo/smallvec@1.6.0",
+      "id": "CVE-2021-25900",
+      "aliases": [],
+      "purl": "pkg:cargo/smallvec@1.6.0",
+      "name": "smallvec",
+      "version": "1.6.0",
+      "ecosystem": "cargo",
+      "severity": "critical",
+      "cvss": null,
+      "fixed_versions": [
+        "1.6.1"
+      ],
+      "direct": false,
+      "introduced_by": [
+        "serde@1.0.150"
+      ],
+      "paths": [],
+      "locations": [],
+      "title": "smallvec advisory",
+      "url": null,
+      "references": [],
+      "cwes": []
+    },
+    {
+      "key": "CVE-2021-44228|pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
+      "id": "CVE-2021-44228",
+      "aliases": [],
+      "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
+      "name": "org.apache.logging.log4j:log4j-core",
+      "version": "2.14.1",
+      "ecosystem": "maven",
+      "severity": "critical",
+      "cvss": null,
+      "fixed_versions": [
+        "2.3.1",
+        "2.12.2",
+        "2.15.0"
+      ],
+      "direct": true,
+      "introduced_by": [],
+      "paths": [],
+      "locations": [],
+      "title": "org.apache.logging.log4j:log4j-core advisory",
+      "url": null,
+      "references": [],
+      "cwes": []
+    },
+    {
+      "key": "GHSA-5crp-9r3c-p9vr|pkg:nuget/Newtonsoft.Json@12.0.1",
+      "id": "GHSA-5crp-9r3c-p9vr",
+      "aliases": [],
+      "purl": "pkg:nuget/Newtonsoft.Json@12.0.1",
+      "name": "Newtonsoft.Json",
+      "version": "12.0.1",
+      "ecosystem": "nuget",
+      "severity": "high",
+      "cvss": null,
+      "fixed_versions": [
+        "13.0.1"
+      ],
+      "direct": true,
+      "introduced_by": [],
+      "paths": [],
+      "locations": [],
+      "title": "Newtonsoft.Json advisory",
+      "url": null,
+      "references": [],
+      "cwes": []
+    },
+    {
+      "key": "CVE-2023-27530|pkg:gem/rack@2.2.3",
+      "id": "CVE-2023-27530",
+      "aliases": [],
+      "purl": "pkg:gem/rack@2.2.3",
+      "name": "rack",
+      "version": "2.2.3",
+      "ecosystem": "gem",
+      "severity": "high",
+      "cvss": null,
+      "fixed_versions": [
+        "2.0.9.3",
+        "2.1.4.3",
+        "2.2.6.3",
+        "3.0.4.2"
+      ],
+      "direct": true,
+      "introduced_by": [],
+      "paths": [],
+      "locations": [],
+      "title": "rack advisory",
+      "url": null,
+      "references": [],
+      "cwes": []
+    },
+    {
+      "key": "CVE-2022-31090|pkg:composer/guzzlehttp/guzzle@7.4.0",
+      "id": "CVE-2022-31090",
+      "aliases": [],
+      "purl": "pkg:composer/guzzlehttp/guzzle@7.4.0",
+      "name": "guzzlehttp/guzzle",
+      "version": "7.4.0",
+      "ecosystem": "composer",
+      "severity": "high",
+      "cvss": null,
+      "fixed_versions": [
+        "6.5.8",
+        "7.4.5"
+      ],
+      "direct": true,
+      "introduced_by": [],
+      "paths": [],
+      "locations": [],
+      "title": "guzzlehttp/guzzle advisory",
+      "url": null,
+      "references": [],
+      "cwes": []
+    },
+    {
+      "key": "CVE-2022-0001|pkg:hex/plug@1.13.0",
+      "id": "CVE-2022-0001",
+      "aliases": [],
+      "purl": "pkg:hex/plug@1.13.0",
+      "name": "plug",
+      "version": "1.13.0",
+      "ecosystem": "hex",
+      "severity": "medium",
+      "cvss": null,
+      "fixed_versions": [
+        "1.13.6"
+      ],
+      "direct": true,
+      "introduced_by": [],
+      "paths": [],
+      "locations": [],
+      "title": "plug advisory",
+      "url": null,
+      "references": [],
+      "cwes": []
+    },
+    {
+      "key": "CVE-2020-35669|pkg:pub/http@0.13.3",
+      "id": "CVE-2020-35669",
+      "aliases": [],
+      "purl": "pkg:pub/http@0.13.3",
+      "name": "http",
+      "version": "0.13.3",
+      "ecosystem": "pub",
+      "severity": "medium",
+      "cvss": null,
+      "fixed_versions": [
+        "0.13.6"
+      ],
+      "direct": true,
+      "introduced_by": [],
+      "paths": [],
+      "locations": [],
+      "title": "http advisory",
+      "url": null,
+      "references": [],
+      "cwes": []
+    }
+  ]
+}

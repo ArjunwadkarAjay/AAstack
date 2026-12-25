@@ -1,0 +1,10 @@
+id: layer-domain-imports-ts
+valid:
+  - "import { Money } from './money';"
+  - "import { z } from 'zod';"
+  - "import { helpers } from './ui-helpers';"
+invalid:
+  - "import { db } from '../infra/db';"
+  - "import { Button } from '@/ui/button';"
+  - "const repo = require('../../infra/repo');"
+  - "export { x } from 'src/ui/x';"

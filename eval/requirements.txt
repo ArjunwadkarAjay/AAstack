@@ -1,0 +1,10 @@
+# Python is used only where the benchmark tooling is itself Python.
+# Install into a virtualenv:  python3 -m venv .venv && . .venv/bin/activate && pip install -r eval/requirements.txt
+# Needs Python >= 3.10 (swebench 5 and sb-cli); the versions are the ones the harness was written against.
+swebench>=5.0.2          # SWE-bench evaluation harness (evaluate.sh --local / --modal); needs docker
+sb-cli>=0.1.5            # SWE-bench cloud evaluation (evaluate.sh --sb-cli); needs SWEBENCH_API_KEY
+pyarrow>=17              # reads the Hugging Face parquet files (fetch-dataset.sh)
+datasets>=3              # fallback dataset loader (fetch-dataset.sh when parquet is unavailable)
+# Optional:
+# mini-swe-agent>=3.1.0  # run-agent.sh --agent mini
+# modal                  # evaluate.sh --modal (then: modal setup)

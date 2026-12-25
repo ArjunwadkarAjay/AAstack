@@ -18,7 +18,7 @@
 # falls back to the `datasets` package. Set HF_TOKEN for gated datasets.
 # Example (pilot): fetch-dataset.sh swebench-verified --limit 50 --seed 1 --out eval/data/verified-50.jsonl
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../lib/eval-common.sh
 . "$HERE/../lib/eval-common.sh"
 

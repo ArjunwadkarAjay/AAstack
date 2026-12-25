@@ -1,0 +1,34 @@
+# Haskell fixture (format: tests/lib/expect.jq)
+field . packageName "shop"
+node src/Shop/Pricing.hs::Cents          type
+node src/Shop/Pricing.hs::taxRate        constant   # literal binding
+node src/Shop/Pricing.hs::roundCents     function   # point-free binding
+node src/Shop/Pricing.hs::withTax        function
+node src/Shop/Cart.hs::Line              type       # data (its constructor shares the id)
+node src/Shop/Cart.hs::Line.sku          field      # record field
+node src/Shop/Cart.hs::Cart              type       # newtype
+node src/Shop/Cart.hs::Priced            interface  # type class
+node src/Shop/Cart.hs::Priced.total      method
+node src/Shop/Cart.hs::empty             function
+node src/Shop/Cart.hs::add               function
+node src/Shop/Cart.hs::checkout          function
+node app/Main.hs::main                   function
+nonode src/Shop/Cart.hs::total           # instance methods are not separate nodes
+field src/Shop/Pricing.hs::roundCents doc true
+field src/Shop/Pricing.hs::Cents doc true
+field src/Shop/Cart.hs::Priced doc true
+field src/Shop/Pricing.hs::withTax doc false
+edge imports src/Shop/Cart.hs src/Shop/Pricing.hs resolved
+edge imports app/Main.hs src/Shop/Cart.hs resolved
+nonode std:haskell/Data.Map              # base modules only with --std
+edge depends_on . ext:hackage/containers manifest
+edge depends_on . ext:hackage/aeson manifest
+field ext:hackage/aeson purl "pkg:hackage/aeson"
+edge implements src/Shop/Cart.hs::Cart src/Shop/Cart.hs::Priced local
+edge calls src/Shop/Cart.hs::checkout src/Shop/Pricing.hs::withTax import
+edge calls src/Shop/Pricing.hs::withTax src/Shop/Pricing.hs::roundCents local
+edge calls app/Main.hs::main src/Shop/Cart.hs::add import
+edge calls app/Main.hs::main src/Shop/Cart.hs::checkout import
+nonode ext:hackage/executable
+nonode ext:hackage/shop
+# KNOWN GAP: a function's node spans its first equation only; calls in later equations go to the file.

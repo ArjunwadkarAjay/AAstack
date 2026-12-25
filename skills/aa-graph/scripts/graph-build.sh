@@ -84,7 +84,7 @@ done < "$tmp/lang0.tsv" > "$tmp/lang.tsv"
 if [[ -n "$langs" ]]; then
   awk -F'\t' -v keep=",$langs," 'index(keep, "," $1 ",") > 0' "$tmp/lang.tsv" > "$tmp/src.tsv"
 else
-  awk -F'\t' '$1 != "" && $1 != "Json" && $1 != "Yaml" && $1 != "Css" && $1 != "Nix" && $1 != "Hcl"' "$tmp/lang.tsv" > "$tmp/src.tsv"
+  awk -F'\t' '$1 != "" && $1 != "Json" && $1 != "Yaml"' "$tmp/lang.tsv" > "$tmp/src.tsv"
 fi
 cut -f2 "$tmp/src.tsv" | grep -v '^$' > "$tmp/src.txt" || true
 nsrc=$(wc -l < "$tmp/src.txt" | tr -d ' ')
@@ -169,7 +169,9 @@ present=$(cut -f1 "$tmp/src.tsv" | LC_ALL=C sort -u)
   for L in $present; do [[ -d "$cache/$L" ]] && compgen -G "$cache/$L/*.yml" >/dev/null && echo "  - $cache/$L"; done
   if [[ -s "$tmp/shebang.txt" ]]; then
     echo "languageGlobs:"; echo "  bash:"
-    while IFS= read -r p; do printf '    - "%s"\n' "$p"; done < "$tmp/shebang.txt"
+    # languageGlobs match file names, not paths: list the basenames (deduplicated).
+    while IFS= read -r p; do printf '%s\n' "${p##*/}"; done < "$tmp/shebang.txt" | LC_ALL=C sort -u \
+      | while IFS= read -r b; do printf '    - "%s"\n' "$b"; done
   fi
 } > "$tmp/sgconfig.yml"
 

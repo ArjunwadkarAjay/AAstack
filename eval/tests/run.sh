@@ -13,8 +13,8 @@
 # the real checker when present, VAPT scoring of findings files, proposal conformance with a stub).
 # A real `claude` is never run: a stub that refuses prompts is first on PATH.
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-EV=$(cd "$HERE/.." && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+EV=$(cd -P "$HERE/.." && pwd)
 AH=$(cd "$EV/.." && pwd)
 verbose=false
 case "${1:-}" in -v) verbose=true ;; -h|--help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;; esac
@@ -277,6 +277,9 @@ eq "gold file in the lexical top 2" "$(jq -r '.per_instance[0].lexical_files[:2]
 eq "function acc@5 (lexical, graph)" "$(jq -r '[.functions["acc@5"].lexical, .functions["acc@5"].graph] | map(tostring) | join(" ")' "$T/loc.json" 2>/dev/null)" "1 1"
 eq "a graph neighbour with no lexical match joins the ranking" "$(jq -r '.per_instance[0] | [(.lexical_files | index("pkg/config.py")), (.graph_files | index("pkg/config.py") != null)] | map(tostring) | join(" ")' "$T/loc.json" 2>/dev/null)" "null true"
 
+run "graph coverage of gold edits (--coverage)" bash "$EV/aspects/localization.sh" --data "$T/loc.jsonl" --repo-dir "$LR" --graph "$T/loc-graph.json" --coverage --json "$T/cov.json"
+eq "coverage counts" "$(jq -r '[.coverage.covered_lines, .coverage.changed_lines] | map(tostring) | join("/")' "$T/cov.json" 2>/dev/null)" "2/2"
+
 echo "== aspects: graph precision (SCIP)"
 SF="$HERE/fixtures/scip"
 run "score against the SCIP fixture" bash "$EV/aspects/graph-precision.sh" --graph "$SF/graph.json" --scip-json "$SF/scip.json" --json "$T/gp.json"
@@ -299,6 +302,20 @@ if command -v ast-grep >/dev/null 2>&1 || command -v sg >/dev/null 2>&1; then
   fails "rules.sh needs claude unless --dry-run or --candidates" env PATH="/usr/bin:/bin" AA_SG_BIN="$(command -v ast-grep || command -v sg)" \
     bash "$EV/aspects/rules.sh" --rules-dir "$RF/rules" --tests-dir "$RF/rule-tests" --json "$T/rules3.json"
   if grep -q 'claude CLI not found' "$T/last.out"; then ok "it says why"; else bad "it says why" "$(cat "$T/last.out")"; fi
+  # violations per patch: baseline adds a console.log (a warning of the fixture rules), aastack-rules does not
+  for c in baseline aastack-rules; do
+    VR="$EVAL_WORK/viol/$c/x__y-1/repo"; mkdir -p "$VR/src"
+    printf 'export function run() {\n  console.log("old");\n  return 1;\n}\n' > "$VR/src/app.ts"
+    git -C "$VR" init -q .; git -C "$VR" add -A; git -C "$VR" "${GIT_ID[@]}" commit -q -m base
+    vb=$(git -C "$VR" rev-parse HEAD)
+    if [[ $c == baseline ]]; then line='  console.log("debug", 2);'; else line='  logger.info("debug");'; fi
+    awk -v l="$line" '{ print } /return 1;/ && !d { print l; d = 1 }' "$VR/src/app.ts" > "$T/app.new"; cp "$T/app.new" "$VR/src/app.ts"
+    git -C "$VR" diff > "$T/v.patch"; git -C "$VR" checkout -q -- src/app.ts
+    mkdir -p "$EVAL_RUNS/viol/$c/s1"
+    jq -n -c --arg b "$vb" --arg c "$c" --rawfile p "$T/v.patch" '{format: "aastack.eval-result/v1", instance_id: "x__y-1", condition: $c, seed: 1, base_commit: $b, model_patch: $p}' > "$EVAL_RUNS/viol/$c/s1/x__y-1.json"
+  done
+  run "violations per patch" bash "$EV/aspects/rules.sh" --violations viol --rules-dir "$RF/rules" --json "$T/viol.json"
+  eq "new violations (baseline, aastack-rules); the pre-existing one is not counted" "$(jq -r '[.by_condition.baseline.mean_new_violations, .by_condition["aastack-rules"].mean_new_violations] | map(tostring) | join(" ")' "$T/viol.json" 2>/dev/null)" "1 0"
 else
   skipped "rules.sh" "ast-grep not installed"
 fi
@@ -337,7 +354,10 @@ eq "fix versions: max over advisories, same release line" "$(jq -r '[.fixes[] | 
 echo '[{"name": "lodash", "target_version": "4.17.20"}, {"name": "minimist", "target_version": "1.2.8"}]' > "$T/plan.json"
 run "score a plan" bash "$EV/aspects/vapt.sh" --findings "$T/findings.json" --plan "$T/plan.json" --json "$T/vapt2.json"
 eq "plan verdicts" "$(jq -r '[.fixes[] | .verdict] | join(" ")' "$T/vapt2.json" 2>/dev/null)" "insufficient safe"
-eq "ground truth is marked to verify" "$(jq -r '[.findings[].advisories[] | .to_verify] | all' "$EV/fixtures/vuln-node/expected.json")" "true"
+printf '#!/usr/bin/env bash\ncase "$2" in aastack-eval-*) exit 1 ;; *) exit 0 ;; esac\n' > "$T/guard.sh"
+EVAL_DEPGUARD_CMD="bash $T/guard.sh {ecosystem} {name}" run "dep-guard scoring with a stub guard" bash "$EV/aspects/vapt.sh" --dep-guard --json "$T/dg.json"
+eq "dep-guard recall / FPR" "$(jq -r '[.recall, .fpr] | map(tostring) | join(" ")' "$T/dg.json" 2>/dev/null)" "1 0"
+eq "ground truth is verified (no to_verify left)" "$(jq -r '[.findings[].advisories[] | select(.to_verify)] | length' "$EV/fixtures/vuln-node/expected.json")" "0"
 
 echo "== aspects: propose"
 PF="$T/propose"; mkdir -p "$PF/base/src" "$PF/impl/src"
@@ -353,6 +373,7 @@ jq -n --argjson s "$s" --arg st "$st" '{score: $s, counts: {done: $s, planned: 1
 EOF
 EVAL_PROPOSE_CHECK_CMD="bash $PF/stub-check.sh" run "conformance cases with a stub checker" bash "$EV/aspects/propose.sh" --cases "$PF/cases.tsv" --json "$T/propose.json"
 eq "both cases as expected" "$(jq -r '.conformance_accuracy' "$T/propose.json" 2>/dev/null)" "1"
+run "--reading-cost needs no checker" env EVAL_PROPOSE_CHECK_CMD=false bash "$EV/aspects/propose.sh" --cases "$PF/cases.tsv" --reading-cost --json "$T/propose3.json"
 eq "embedding the code diff makes the proposal bigger" "$(jq -r '.sizes[] | select(.case == "done") | .diff_embedded_tokens > .aastack_tokens' "$T/propose.json" 2>/dev/null)" "true"
 if [[ -f "$AH/skills/aa-propose/scripts/propose-check.sh" && -d "$AH/skills/aa-propose/tests/fixtures/impl-full" ]] && command -v ast-grep >/dev/null 2>&1; then
   run "default cases with aa-propose propose-check" bash "$EV/aspects/propose.sh" --json "$T/propose2.json"

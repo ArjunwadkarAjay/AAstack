@@ -1,0 +1,33 @@
+id: no-unwrap-in-lib-rs
+language: Rust
+severity: warning
+message: 'unwrap() panics in library code.'
+note: 'Propagate the error with ?, return a Result/Option, or use expect("why this cannot fail").'
+metadata:
+  aa_standard: no-unwrap-in-lib
+  standard: 'Library code returns errors instead of panicking; unwrap() is only used in tests, examples and binaries.'
+  rationale: 'A panic in a library takes down the caller''s process and cannot be handled; callers expect a Result.'
+  pack: rust
+ignores:
+  - '**/src/main.rs'
+  - '**/src/bin/**'
+  - '**/tests/**'
+  - '**/benches/**'
+  - '**/examples/**'
+  - '**/build.rs'
+rule:
+  pattern: $RECV.unwrap()
+  not:
+    any:
+      - inside:
+          stopBy: end
+          kind: mod_item
+          follows:
+            kind: attribute_item
+            regex: 'cfg\s*\(\s*test\s*\)'
+      - inside:
+          stopBy: end
+          kind: function_item
+          follows:
+            kind: attribute_item
+            regex: '^#\[(?:\w+::)*test\b'

@@ -33,7 +33,7 @@
 #   testcases.md   the generated matrix is current [trace-stale, trace-markers]; tests cite known ids
 #                  [trace-unknown-id]
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../../../lib/common.sh
 . "$HERE/../../../lib/common.sh"
 # shellcheck source=../lib/docs-common.sh

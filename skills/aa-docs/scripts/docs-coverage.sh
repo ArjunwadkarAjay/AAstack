@@ -17,7 +17,7 @@
 # follows each language's visibility rules, doc is true when a doc comment or docstring sits
 # where the language puts it). Coverage = documented / counted, by language and by directory.
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../../../lib/common.sh
 . "$HERE/../../../lib/common.sh"
 

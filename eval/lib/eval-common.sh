@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # eval-common.sh — shared helpers for the AAstack evaluation harness (eval/bin, eval/aspects).
 # Source it with:
-#   . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/eval-common.sh"
+#   . "$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../lib/eval-common.sh"
 #
 # Environment overrides:
 #   EVAL_DATA   datasets              (default eval/data)

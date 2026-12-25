@@ -1,0 +1,47 @@
+id: no-sql-string-concat-py
+language: Python
+severity: error
+message: 'SQL built by string concatenation or interpolation.'
+note: 'Pass values as bound parameters (placeholders such as ?, $1 or :name) or use the driver''s safe tagged-template or query-builder API.'
+metadata:
+  aa_standard: no-sql-string-concat
+  standard: 'SQL statements never include values by string concatenation or interpolation; values are passed as bound parameters.'
+  rationale: 'Concatenated SQL is the classic cause of SQL injection (CWE-89). The rule sees strings built inline in the call; a query assembled in a variable first needs a data-flow tool.'
+  pack: security
+utils:
+  sql-text:
+    regex: '(?i)\b(?:select\s[\s\S]*\bfrom\b|insert\s+into\b|update\s+\S+\s+set\b|delete\s+from\b|where\b|values\s*\(|order\s+by\b|group\s+by\b|drop\s+table\b|truncate\s+table\b)'
+  dynamic-sql:
+    any:
+      - all:
+          - kind: string
+          - has: {kind: interpolation}
+          - matches: sql-text
+      - all:
+          - kind: binary_operator
+          - has: {stopBy: end, kind: string, matches: sql-text}
+          - has:
+              stopBy: end
+              any:
+                - kind: identifier
+                - kind: attribute
+                - kind: call
+                - kind: subscript
+      - all:
+          - kind: call
+          - has:
+              field: function
+              kind: attribute
+              all:
+                - has: {field: object, kind: string, matches: sql-text}
+                - has: {field: attribute, regex: "^format$"}
+rule:
+  kind: call
+  all:
+    - has:
+        field: function
+        regex: '(?:^|\.)(?:execute|executemany|executescript|raw|text|exec_driver_sql|read_sql|read_sql_query|query)$'
+    - has:
+        field: arguments
+        has:
+          matches: dynamic-sql

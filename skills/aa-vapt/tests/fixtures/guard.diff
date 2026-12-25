@@ -1,0 +1,24 @@
+diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -8,3 +8,5 @@
+   "dependencies": {
++    "expres": "^4.18.0",
++    "@types/node": "^20.0.0",
+     "lodash": "^4.17.21"
+diff --git a/requirements.txt b/requirements.txt
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1 +1,2 @@
+ flask==2.0.1
++huggingface-cli==0.1.0
+diff --git a/Gemfile b/Gemfile
+--- a/Gemfile
++++ b/Gemfile
+@@ -1 +1,2 @@
++gem 'rack-attack', '~> 6.7'
+diff --git a/go.mod b/go.mod
+--- a/go.mod
++++ b/go.mod
+@@ -3 +3,2 @@
++	github.com/spf13/cobra v1.8.0

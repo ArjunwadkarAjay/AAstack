@@ -1,0 +1,6 @@
+id: max-params-php
+valid:
+  - "<?php function f($a, $b, $c, $d, $e) {}"
+invalid:
+  - "<?php function f($a, $b, $c, $d, $e, $g) {}"
+  - "<?php class A { public function m($a, $b, $c, $d, $e, $g) {} }"

@@ -1,0 +1,19 @@
+id: no-placeholder-comment-java
+valid:
+  - "// Compute the total price.\nclass A {}"
+  - "// TODO(#123): retry on 503\nclass A {}"
+  - "// TODO: implement retry with backoff (#42)\nclass A {}"
+  - "// The rest of the code assumes a sorted list.\nclass A {}"
+  - "// spread ...rest into the call\nclass A {}"
+  - "/* Methods to be implemented by subclasses. */\nclass A {}"
+invalid:
+  - "// ... rest of code\nclass A {}"
+  - "// ...existing code...\nclass A {}"
+  - "/* ... */\nclass A {}"
+  - "// ...\nclass A {}"
+  - "// TODO: implement\nclass A {}"
+  - "// TODO implement this function\nclass A {}"
+  - "// implementation goes here\nclass A {}"
+  - "// Add your logic here\nclass A {}"
+  - "// rest of the file unchanged\nclass A {}"
+  - "// (code omitted for brevity)\nclass A {}"

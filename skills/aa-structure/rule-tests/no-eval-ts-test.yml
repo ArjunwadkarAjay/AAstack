@@ -1,0 +1,11 @@
+id: no-eval-ts
+valid:
+  - "JSON.parse(text);"
+  - "setTimeout(() => tick(), 100);"
+  - "model.evaluate(x);"
+  - "const evaluate = (s) => s;"
+invalid:
+  - "eval(userInput);"
+  - "const f = new Function('a', 'return a');"
+  - "setTimeout('tick()', 100);"
+  - "window.eval(code);"

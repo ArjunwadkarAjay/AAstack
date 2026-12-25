@@ -1,0 +1,19 @@
+id: no-placeholder-comment-rs
+valid:
+  - "// Compute the total price.\nfn f() {}"
+  - "// TODO(#123): retry on 503\nfn f() {}"
+  - "// TODO: implement retry with backoff (#42)\nfn f() {}"
+  - "// The rest of the code assumes a sorted list.\nfn f() {}"
+  - "// spread ...rest into the call\nfn f() {}"
+  - "/* Methods to be implemented by subclasses. */\nfn f() {}"
+invalid:
+  - "// ... rest of code\nfn f() {}"
+  - "// ...existing code...\nfn f() {}"
+  - "/* ... */\nfn f() {}"
+  - "// ...\nfn f() {}"
+  - "// TODO: implement\nfn f() {}"
+  - "// TODO implement this function\nfn f() {}"
+  - "// implementation goes here\nfn f() {}"
+  - "// Add your logic here\nfn f() {}"
+  - "// rest of the file unchanged\nfn f() {}"
+  - "// (code omitted for brevity)\nfn f() {}"

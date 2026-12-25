@@ -1,0 +1,30 @@
+{
+  "format": "aastack.graph/v1",
+  "meta": { "name": "repo-npm", "rev": "abc1234" },
+  "nodes": [
+    { "id": ".", "kind": "repo", "name": "repo-npm", "parent": null, "packageName": "shop-api", "ecosystem": "npm", "manifest": "package.json" },
+    { "id": "src", "kind": "dir", "name": "src", "parent": "." },
+    { "id": "test", "kind": "dir", "name": "test", "parent": "." },
+    { "id": "src/report.js", "kind": "file", "name": "report.js", "parent": "src", "path": "src/report.js", "language": "JavaScript", "loc": 6 },
+    { "id": "src/server.js", "kind": "file", "name": "server.js", "parent": "src", "path": "src/server.js", "language": "JavaScript", "loc": 8 },
+    { "id": "test/report.test.js", "kind": "file", "name": "report.test.js", "parent": "test", "path": "test/report.test.js", "language": "JavaScript", "loc": 3 },
+    { "id": "src/report.js::render", "kind": "function", "name": "render", "parent": "src/report.js", "file": "src/report.js", "line": 3, "end": 6, "exported": true },
+    { "id": "src/server.js::start", "kind": "function", "name": "start", "parent": "src/server.js", "file": "src/server.js", "line": 4, "end": 8, "exported": true },
+    { "id": "@external", "kind": "external", "name": "external packages", "parent": "." },
+    { "id": "ext:npm/lodash", "kind": "module", "name": "lodash", "parent": "@external", "ecosystem": "npm", "purl": "pkg:npm/lodash" },
+    { "id": "ext:npm/express", "kind": "module", "name": "express", "parent": "@external", "ecosystem": "npm", "purl": "pkg:npm/express" },
+    { "id": "ext:npm/mkdirp", "kind": "module", "name": "mkdirp", "parent": "@external", "ecosystem": "npm", "purl": "pkg:npm/mkdirp" }
+  ],
+  "edges": [
+    { "from": "src/report.js", "to": "ext:npm/lodash", "relation": "imports", "confidence": "external", "line": 1, "count": 1 },
+    { "from": "src/report.js::render", "to": "ext:npm/lodash", "relation": "calls", "confidence": "external", "line": 4, "count": 2, "members": ["merge", "template"] },
+    { "from": "src/server.js", "to": "ext:npm/express", "relation": "imports", "confidence": "external", "line": 1, "count": 1 },
+    { "from": "src/server.js::start", "to": "ext:npm/express", "relation": "calls", "confidence": "external", "line": 5, "count": 1, "members": ["express"] },
+    { "from": "src/server.js", "to": "src/report.js", "relation": "imports", "confidence": "resolved", "line": 2, "count": 1 },
+    { "from": "src/server.js::start", "to": "src/report.js::render", "relation": "calls", "confidence": "import", "line": 6, "count": 1 },
+    { "from": "test/report.test.js", "to": "src/report.js", "relation": "imports", "confidence": "resolved", "line": 1, "count": 1 },
+    { "from": ".", "to": "ext:npm/lodash", "relation": "depends_on", "confidence": "manifest", "version": "^4.17.20", "scope": "runtime", "count": 1 },
+    { "from": ".", "to": "ext:npm/express", "relation": "depends_on", "confidence": "manifest", "version": "4.17.1", "scope": "runtime", "count": 1 },
+    { "from": ".", "to": "ext:npm/mkdirp", "relation": "depends_on", "confidence": "manifest", "version": "^0.5.5", "scope": "dev", "count": 1 }
+  ]
+}

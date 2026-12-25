@@ -15,7 +15,7 @@
 # file, file::test or a test name found in one, and ids cited inside affected test files.
 set -eo pipefail
 HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-SKILL=$(cd "$HERE/.." && pwd)
+SKILL=$(cd -P "$HERE/.." && pwd)
 # shellcheck source=../../../lib/common.sh
 . "$HERE/../../../lib/common.sh"
 # shellcheck source=../lib/propose.sh

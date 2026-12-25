@@ -1,0 +1,8 @@
+id: no-sql-string-concat-java
+valid:
+  - "class A { void f() { ps = conn.prepareStatement(\"SELECT * FROM users WHERE id = ?\"); } }"
+  - "class A { void f() { jdbc.query(\"SELECT * FROM users WHERE id = ?\", mapper, id); } }"
+invalid:
+  - "class A { void f() { stmt.executeQuery(\"SELECT * FROM users WHERE id = \" + id); } }"
+  - "class A { void f() { em.createNativeQuery(\"DELETE FROM t WHERE name = '\" + user.getName() + \"'\"); } }"
+  - "class A { void f() { jdbc.update(String.format(\"UPDATE t SET a = %s WHERE id = 1\", a)); } }"

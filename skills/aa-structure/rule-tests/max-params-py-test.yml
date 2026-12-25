@@ -1,0 +1,9 @@
+id: max-params-py
+valid:
+  - "def f(a, b, c, d, e): pass"
+  - "def m(self, a, b, c, d, e): pass"
+  - "def f(a, b, *, c, d, e): pass"
+invalid:
+  - "def f(a, b, c, d, e, g): pass"
+  - "def m(self, a, b, c, d, e, g): pass"
+  - "def f(a, b, c, d, e, *args, **kwargs): pass"

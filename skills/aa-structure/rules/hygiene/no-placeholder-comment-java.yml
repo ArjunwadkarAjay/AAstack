@@ -1,0 +1,28 @@
+id: no-placeholder-comment-java
+language: Java
+severity: error
+message: 'Placeholder comment where code should be.'
+note: 'Write the missing code (or restore what was elided) and delete the comment. A real TODO names the work and a ticket, e.g. "TODO(#123): retry on 503".'
+metadata:
+  aa_standard: no-placeholder-comment
+  standard: 'Code is complete: it has no placeholder comments such as "// ... rest of code", "TODO: implement" or "implementation goes here".'
+  rationale: 'Code generators elide code with placeholder comments; applying such an edit silently deletes the elided code. These comments are never meant to be committed.'
+  pack: hygiene
+utils:
+  placeholder-text:
+    any:
+      # "// ...", "/* ... */", "// ... rest of code", "# ...existing code"
+      - regex: '(?i)^\s*(?://+|#+|/\*+|--+|<!--)\s*[(\[]?\s*(?:\.\.\.|…)\s*(?:(?:the\s+)?(?:rest|remaining|existing|other|more|previous|unchanged|same|original)\b|[)\]]?\s*(?:\*+/|-->)?\s*$)'
+      # "rest of the code remains the same", "(rest of file unchanged)"
+      - regex: '(?i)\b(?:rest|remainder)\s+of\s+(?:the\s+)?(?:code|implementation|file|function|class|logic|method|module|component|body)\s*(?:\.\.\.|…|here\b|remains\b|stays\b|is\s+(?:the\s+same|unchanged)\b|unchanged\b|as\s+(?:before|is)\b|omitted\b|goes\s+here\b|follows\b|[.)\]]?\s*(?:\*+/)?\s*$)'
+      # "TODO: implement", "TODO: implement this function" (a TODO that names real work is fine)
+      - regex: '(?i)\btodo\b[\s:,.-]*implement(?:ation)?(?:\s+(?:this|that|me|it|here|the|actual|real|rest|of|logic|function|method|body|feature|functionality|implementation|code|class|component|handler|endpoint))*\s*[.!:]*\s*(?:\*+/)?\s*$'
+      # "implementation goes here", "add your code here", "your code here"
+      - regex: '(?i)\b(?:implementation|code|logic)\s+goes\s+here\b|\b(?:add|insert|put|write|implement)\s+(?:your\s+|the\s+)?(?:code|implementation|logic)\s+here\b|\byour\s+(?:code|implementation|logic)\s+here\b'
+      # "to be implemented", "omitted for brevity", "existing code unchanged"
+      - regex: '(?i)\bto\s+be\s+implemented\s*[.!]*\s*(?:\*+/)?\s*$|\b(?:omitted|elided|truncated|removed|skipped)\s+for\s+brevity\b|\b(?:existing|previous|original)\s+(?:code|implementation|logic)\s+(?:here|unchanged|remains|stays|as\s+before)\b'
+rule:
+  any:
+    - kind: line_comment
+    - kind: block_comment
+  matches: placeholder-text

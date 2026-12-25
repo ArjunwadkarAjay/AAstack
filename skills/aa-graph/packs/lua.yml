@@ -1,0 +1,115 @@
+# AAstack graph pack: Lua. Format and metadata: see typescript.yml.
+# `function M.f` / `function M:f` are methods of the module table M. An empty `local M = {}` is not a
+# variable node, so M becomes an implicit type that holds its functions.
+id: aag-lua-function
+language: Lua
+metadata: { aa: def, kind: function }
+rule: { kind: function_declaration, has: { field: name, kind: identifier, pattern: $NAME } }
+---
+id: aag-lua-table-function
+language: Lua
+metadata: { aa: def, kind: function }
+rule:
+  kind: function_declaration
+  has:
+    field: name
+    any:
+      - { kind: dot_index_expression, all: [{ has: { field: table, pattern: $RECV } }, { has: { field: field, pattern: $NAME } }] }
+      - { kind: method_index_expression, all: [{ has: { field: table, pattern: $RECV } }, { has: { field: method, pattern: $NAME } }] }
+---
+# local x = 1   (top level; not requires, not empty module tables)
+id: aag-lua-local
+language: Lua
+metadata: { aa: def, kind: variable }
+rule:
+  kind: identifier
+  pattern: $NAME
+  inside:
+    kind: variable_list
+    inside:
+      kind: assignment_statement
+      not:
+        has:
+          kind: expression_list
+          any:
+            - has: { kind: function_call, has: { field: name, regex: '^require$' } }
+            - has: { kind: table_constructor, regex: '^\{\s*\}$' }
+      inside: { kind: variable_declaration, inside: { kind: chunk } }
+---
+id: aag-lua-global
+language: Lua
+metadata: { aa: def, kind: variable }
+rule:
+  kind: identifier
+  pattern: $NAME
+  inside: { kind: variable_list, inside: { kind: assignment_statement, inside: { kind: chunk } } }
+---
+id: aag-lua-constant
+language: Lua
+metadata: { aa: def, kind: constant }
+rule:
+  kind: identifier
+  regex: '^[A-Z][A-Z0-9_]*$'
+  pattern: $NAME
+  inside:
+    kind: variable_list
+    inside:
+      kind: assignment_statement
+      any: [{ inside: { kind: chunk } }, { inside: { kind: variable_declaration, inside: { kind: chunk } } }]
+      not:
+        has:
+          kind: expression_list
+          any:
+            - has: { kind: function_call, has: { field: name, regex: '^require$' } }
+            - has: { kind: table_constructor, regex: '^\{\s*\}$' }
+---
+# local x = require("a.b")  /  local x = require "a.b"
+id: aag-lua-require
+language: Lua
+metadata: { aa: import, form: namespace }
+rule:
+  kind: assignment_statement
+  all:
+    - has: { kind: variable_list, has: { kind: identifier, pattern: $ALIAS } }
+    - has:
+        kind: expression_list
+        has:
+          kind: function_call
+          all:
+            - has: { field: name, regex: '^require$' }
+            - has: { field: arguments, any: [{ kind: string, pattern: $SRC }, { has: { kind: string, pattern: $SRC } }] }
+---
+# require("a.b") as a statement
+id: aag-lua-require-bare
+language: Lua
+metadata: { aa: import, form: module }
+rule:
+  kind: function_call
+  all:
+    - has: { field: name, regex: '^require$' }
+    - has: { field: arguments, any: [{ kind: string, pattern: $SRC }, { has: { kind: string, pattern: $SRC } }] }
+  not: { inside: { kind: expression_list } }
+---
+id: aag-lua-call
+language: Lua
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: function_call
+  has: { field: name, kind: identifier, pattern: $NAME }
+  not: { has: { field: name, regex: '^require$' } }
+---
+id: aag-lua-member-call
+language: Lua
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: function_call
+  has:
+    field: name
+    any:
+      - { kind: dot_index_expression, all: [{ has: { field: table, pattern: $RECV } }, { has: { field: field, pattern: $NAME } }] }
+      - { kind: method_index_expression, all: [{ has: { field: table, pattern: $RECV } }, { has: { field: method, pattern: $NAME } }] }
+---
+id: aag-lua-doc
+language: Lua
+metadata: { aa: doc, style: line }
+rule: { kind: comment, regex: '^---' }

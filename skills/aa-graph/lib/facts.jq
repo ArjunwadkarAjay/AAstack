@@ -2,7 +2,7 @@
 # Fields: t (def|ref|import|base|export|doc|ns), f (file), l/e (1-based start/end line), c (column),
 # lang, k (kind), r (relation), n (name), rv (receiver), src, al (alias), form, sig, style, rule.
 
-def mv($k): (.metaVariables.single[$k].text // null);
+def mv($k): (.metaVariables.transformed[$k] // .metaVariables.single[$k].text // null);
 def signature:
   (.text // "")
   | .[0:400]

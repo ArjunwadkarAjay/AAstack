@@ -19,7 +19,7 @@
 # placeholder requirement CODE-001 and use case UC-CODE-01 to replace) and refreshes the matrix in
 # testcases.md. Fails if the code, name or slug is already used.
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../../../lib/common.sh
 . "$HERE/../../../lib/common.sh"
 # shellcheck source=../lib/docs-common.sh

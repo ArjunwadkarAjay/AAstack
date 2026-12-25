@@ -1,0 +1,9 @@
+id: no-sql-string-concat-php
+valid:
+  - "<?php $st = $pdo->prepare('SELECT * FROM users WHERE id = ?');"
+  - "<?php $pdo->query('SELECT * FROM users');"
+invalid:
+  - "<?php $pdo->query(\"SELECT * FROM users WHERE id = $id\");"
+  - "<?php $pdo->query('SELECT * FROM users WHERE id = ' . $id);"
+  - "<?php mysqli_query($c, \"DELETE FROM t WHERE id = {$id}\");"
+  - "<?php DB::select(\"SELECT * FROM users WHERE name = '$name'\");"

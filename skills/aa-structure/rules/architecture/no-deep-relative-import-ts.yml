@@ -1,0 +1,25 @@
+id: no-deep-relative-import-ts
+language: TypeScript
+severity: warning
+message: 'Import climbs three or more directories.'
+note: 'Use a path alias (tsconfig paths, package exports) or move the module closer to its users.'
+metadata:
+  aa_standard: no-deep-relative-import
+  standard: 'Imports do not climb three or more directories (../../../); distant modules are imported through a path alias or package name.'
+  rationale: 'Deep relative paths couple a file to the directory layout, break on every move and hide which layer is being reached into.'
+  pack: architecture
+rule:
+  kind: string
+  regex: '^[''"`](?:\.\./){3,}'
+  any:
+    - inside:
+        kind: import_statement
+    - inside:
+        kind: export_statement
+    - inside:
+        kind: arguments
+        inside:
+          kind: call_expression
+          has:
+            field: function
+            regex: '^(?:require|import|jest\.mock|vi\.mock)$'

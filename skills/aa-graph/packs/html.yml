@@ -1,0 +1,28 @@
+# AAstack graph pack: Html. Format and metadata: see typescript.yml.
+# Pages link to the scripts, styles, images, frames and pages they load (src / href) as imports.
+# Inline <script> and <style> code is not analysed.
+id: aag-html-resource
+language: Html
+metadata: { aa: import, form: module }
+rule:
+  kind: attribute_value
+  pattern: $SRC
+  not: { regex: '^(#|mailto:|tel:|javascript:|data:)' }
+  inside:
+    kind: quoted_attribute_value
+    inside:
+      kind: attribute
+      has: { kind: attribute_name, regex: '^(?i)(src|href)$' }
+      inside: { kind: start_tag, has: { kind: tag_name, regex: '^(?i)(script|link|img|iframe|source|a|audio|video|embed)$' } }
+---
+id: aag-html-resource-unquoted
+language: Html
+metadata: { aa: import, form: module }
+rule:
+  kind: attribute_value
+  pattern: $SRC
+  not: { regex: '^(#|mailto:|tel:|javascript:|data:)' }
+  inside:
+    kind: attribute
+    has: { kind: attribute_name, regex: '^(?i)(src|href)$' }
+    inside: { kind: start_tag, has: { kind: tag_name, regex: '^(?i)(script|link|img|iframe|source|a|audio|video|embed)$' } }

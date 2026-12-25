@@ -1,0 +1,11 @@
+id: no-explicit-any-ts
+valid:
+  - "let x: unknown = 1;"
+  - "function f(a: string): number { return 1; }"
+  - "const any = 1;"
+invalid:
+  - "let x: any = 1;"
+  - "function f(a: any) {}"
+  - "const y = x as any;"
+  - "const m: Map<string, any> = new Map();"
+  - "let a: any[] = [];"

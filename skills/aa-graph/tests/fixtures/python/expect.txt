@@ -1,0 +1,79 @@
+# Python fixture (format: tests/lib/expect.jq)
+node .                                   repo
+field . packageName                      "shop"
+node shop                                dir
+node shop/cart.py                        file
+
+# definitions
+node shop/cart.py::Cart                  class
+node shop/cart.py::Base                  class
+node shop/cart.py::Line                  class
+node shop/cart.py::Status                enum
+node shop/cart.py::Status.OPEN           constant
+node shop/cart.py::Cart.Meta             class
+node shop/cart.py::Cart.Meta.table       field
+node shop/cart.py::Cart.add              method
+node shop/cart.py::Cart.__init__         method
+node shop/cart.py::Cart.MAX_LINES        field
+node shop/cart.py::Cart.status           field
+node shop/cart.py::Line.sku              field
+node shop/cart.py::Line.qty              field
+node shop/money.py::Cents                type
+node shop/money.py::CURRENCY             constant
+node shop/money.py::counter              variable
+node shop/money.py::round_cents          function
+node shop/pricing.py::TAX_RATE           constant
+node app/cli.py::Command                 interface
+node app/cli.py::Command.run             method
+node app/cli.py::main.banner             function
+nonode shop/pricing.py::quote.sub        # locals are not nodes
+nonode shop/pricing.py::sub
+# KNOWN GAP: attributes assigned only via self.x in methods are not fields
+# node shop/cart.py::Cart.lines field
+
+# visibility and docs
+field shop/money.py::round_cents exported true
+field shop/money.py::_audit exported false
+field shop/cart.py::Cart._check exported false
+field shop/cart.py::Cart.__init__ exported true
+field shop/money.py::round_cents doc true
+field shop/money.py::format_cents doc false
+field shop/cart.py::Cart doc true
+field shop/cart.py::Cart.Meta doc false
+field app/cli.py::QuoteCommand doc true
+field app/cli.py::QuoteCommand.run doc false
+
+# imports: relative, submodule (from . import money), aliased, absolute, externals
+edge imports shop/cart.py shop/money.py resolved
+edge imports shop/pricing.py shop/money.py resolved
+edge imports shop/pricing.py shop/cart.py resolved
+noedge imports shop/pricing.py shop/__init__.py
+edge imports shop/__init__.py shop/cart.py resolved
+edge imports app/cli.py shop/money.py resolved
+edge imports app/cli.py shop/pricing.py resolved
+edge imports shop/pricing.py ext:pypi/requests external
+edge imports shop/pricing.py ext:pypi/pyyaml external     # import yaml -> PyYAML distribution
+field ext:pypi/pyyaml purl "pkg:pypi/pyyaml"
+edge depends_on . ext:pypi/requests manifest
+edge depends_on . ext:pypi/pyyaml manifest
+nonode std:python/os
+
+# calls and instantiation
+edge calls shop/cart.py::Cart.add shop/cart.py::Cart.size local
+edge instantiates shop/cart.py::Cart.add shop/cart.py::Line local
+edge calls shop/cart.py::Cart.subtotal shop/money.py::round_cents import
+edge calls shop/money.py::format_cents shop/money.py::round_cents local
+edge calls shop/pricing.py::compute_tax shop/money.py::round_cents import
+edge calls shop/pricing.py::quote shop/money.py::format_cents import
+edge calls shop/pricing.py::quote shop/pricing.py::compute_tax local
+edge calls shop/pricing.py::quote shop/cart.py::Cart.subtotal
+edge instantiates shop/pricing.py::demo shop/cart.py::Cart import
+edge calls shop/pricing.py::fetch_rates ext:pypi/requests external
+edge calls app/cli.py::QuoteCommand.run shop/pricing.py::demo import
+edge calls app/cli.py::QuoteCommand.run shop/money.py::format_cents import
+edge instantiates app/cli.py::main app/cli.py::QuoteCommand local
+# KNOWN GAP: calls to a nested function from its enclosing function are not resolved (generic resolve_ref)
+# edge calls app/cli.py::main app/cli.py::main.banner
+
+# inheritance
+edge extends shop/cart.py::Cart shop/cart.py::Base local

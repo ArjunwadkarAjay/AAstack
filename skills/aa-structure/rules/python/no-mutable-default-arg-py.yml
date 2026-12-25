@@ -1,0 +1,27 @@
+id: no-mutable-default-arg-py
+language: Python
+severity: error
+message: 'Mutable default argument is shared between calls.'
+note: 'Default to None and create the list/dict/set inside the function.'
+metadata:
+  aa_standard: no-mutable-default-arg
+  standard: 'Function defaults are immutable; lists, dicts and sets are created inside the function.'
+  rationale: 'Python evaluates defaults once, so a mutable default keeps state between calls (pylint W0102, flake8-bugbear B006).'
+  pack: python
+rule:
+  any:
+    - kind: default_parameter
+    - kind: typed_default_parameter
+  has:
+    field: value
+    any:
+      - kind: list
+      - kind: dictionary
+      - kind: set
+      - kind: list_comprehension
+      - kind: dictionary_comprehension
+      - kind: set_comprehension
+      - kind: call
+        has:
+          field: function
+          regex: '^(?:list|dict|set|bytearray|defaultdict|collections\.defaultdict|OrderedDict|collections\.OrderedDict)$'

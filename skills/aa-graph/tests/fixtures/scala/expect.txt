@@ -1,0 +1,72 @@
+# Scala fixture (format: tests/lib/expect.jq)
+node .                                          repo
+node src/main/scala/com/shop/cart                                    dir
+
+# definitions
+node src/main/scala/com/shop/cart/Cart.scala::Cart                   class
+node src/main/scala/com/shop/cart/Model.scala::Base                  class
+node src/main/scala/com/shop/cart/Model.scala::Line                  class        # case class
+node src/main/scala/com/shop/cart/Model.scala::Line.sku              field        # case-class parameter
+node src/main/scala/com/shop/cart/Model.scala::Base.id               field        # val parameter
+node src/main/scala/com/shop/cart/Model.scala::Sizer                 interface    # trait
+node src/main/scala/com/shop/cart/Model.scala::Sizer.size            method
+node src/main/scala/com/shop/cart/Model.scala::Status                interface
+node src/main/scala/com/shop/cart/Model.scala::Open                  object
+node src/main/scala/com/shop/cart/Cart.scala::Cart.MaxLines          field
+node src/main/scala/com/shop/cart/Cart.scala::Cart.lines             field
+node src/main/scala/com/shop/cart/Cart.scala::Cart.add               method
+node src/main/scala/com/shop/cart/Cart.scala::Cart.size              method
+node src/main/scala/com/shop/money/Money.scala::Money                class
+node src/main/scala/com/shop/money/Money.scala::Money.plus           method
+node src/main/scala/com/shop/money/Money.scala::Money.of             method       # companion object member
+node src/main/scala/com/shop/money/Money.scala::Money.Currency       field
+node src/main/scala/com/shop/app/Main.scala::Main                    object
+node src/main/scala/com/shop/app/Main.scala::Main.main               method
+nonode src/main/scala/com/shop/app/Main.scala::Main.main.cart        # locals are not nodes
+nonode src/main/scala/com/shop/cart/Cart.scala::Cart.subtotal.acc
+
+# visibility and Scaladoc
+field src/main/scala/com/shop/cart/Cart.scala::Cart.lines exported false
+field src/main/scala/com/shop/cart/Cart.scala::Cart.count exported false
+field src/main/scala/com/shop/money/Money.scala::Money.round exported false
+field src/main/scala/com/shop/cart/Cart.scala::Cart.add exported true
+field src/main/scala/com/shop/cart/Cart.scala::Cart doc true
+field src/main/scala/com/shop/cart/Cart.scala::Cart.add doc true
+field src/main/scala/com/shop/cart/Cart.scala::Cart.size doc false
+field src/main/scala/com/shop/money/Money.scala::Money.of doc true
+field src/main/scala/com/shop/cart/Model.scala::Sizer doc true
+field src/main/scala/com/shop/cart/Model.scala::Base doc false
+
+# imports: class, renamed selector, wildcard (package dir), externals mapped to Maven coordinates
+edge imports src/main/scala/com/shop/cart/Model.scala src/main/scala/com/shop/money/Money.scala resolved
+edge imports src/main/scala/com/shop/cart/Cart.scala src/main/scala/com/shop/money/Money.scala resolved        # {Money => M}
+edge imports src/main/scala/com/shop/app/Main.scala src/main/scala/com/shop/cart resolved                      # com.shop.cart._
+edge imports src/main/scala/com/shop/cart/Cart.scala ext:maven/org.typelevel/cats-effect_2.13 external
+edge imports src/main/scala/com/shop/app/Main.scala ext:maven/io.circe/circe-core_2.13 external
+field ext:maven/org.typelevel/cats-effect_2.13 purl "pkg:maven/org.typelevel/cats-effect_2.13"
+edge depends_on . ext:maven/org.scalatest/scalatest_2.13 manifest
+
+# calls and instantiation
+edge calls src/main/scala/com/shop/cart/Cart.scala::Cart.add src/main/scala/com/shop/money/Money.scala::Money.of import      # through the alias M
+edge instantiates src/main/scala/com/shop/cart/Cart.scala::Cart.add src/main/scala/com/shop/cart/Model.scala::Line scoped     # case-class apply, same package
+edge instantiates src/main/scala/com/shop/cart/Cart.scala::Cart.subtotal src/main/scala/com/shop/money/Money.scala::Money import
+edge calls src/main/scala/com/shop/cart/Cart.scala::Cart.subtotal src/main/scala/com/shop/money/Money.scala::Money.plus
+edge calls src/main/scala/com/shop/cart/Cart.scala::Cart.load src/main/scala/com/shop/cart/Cart.scala::Cart.count local
+edge calls src/main/scala/com/shop/cart/Cart.scala::Cart.load ext:maven/org.typelevel/cats-effect_2.13 external
+edge instantiates src/main/scala/com/shop/money/Money.scala::Money.of src/main/scala/com/shop/money/Money.scala::Money local  # new Money(..)
+edge instantiates src/main/scala/com/shop/money/Money.scala::Money.plus src/main/scala/com/shop/money/Money.scala::Money local
+edge instantiates src/main/scala/com/shop/app/Main.scala::Main.main src/main/scala/com/shop/cart/Cart.scala::Cart
+edge calls src/main/scala/com/shop/app/Main.scala::Main.main src/main/scala/com/shop/cart/Cart.scala::Cart.add
+edge calls src/main/scala/com/shop/app/Main.scala::Main.main src/main/scala/com/shop/app/Main.scala::Main.report local
+edge calls src/main/scala/com/shop/app/Main.scala::Main.main src/main/scala/com/shop/cart/Model.scala::Base.name
+edge calls src/main/scala/com/shop/app/Main.scala::Main.main ext:maven/io.circe/circe-core_2.13 external
+edge calls src/main/scala/com/shop/app/Main.scala::Main.report src/main/scala/com/shop/cart/Cart.scala::Cart.subtotal
+# KNOWN GAP: a class and its companion object share one node id; the object's private call is not resolved
+# edge calls src/main/scala/com/shop/money/Money.scala::Money.of src/main/scala/com/shop/money/Money.scala::Money.round local
+# KNOWN GAP: parameterless calls (`size`, `xs.length`) read like field accesses and are not recorded
+# edge calls src/main/scala/com/shop/cart/Cart.scala::Cart.add src/main/scala/com/shop/cart/Cart.scala::Cart.size local
+
+# supertypes: traits become implements
+edge extends src/main/scala/com/shop/cart/Cart.scala::Cart src/main/scala/com/shop/cart/Model.scala::Base
+edge implements src/main/scala/com/shop/cart/Model.scala::Base src/main/scala/com/shop/cart/Model.scala::Sizer local
+edge implements src/main/scala/com/shop/cart/Model.scala::Open src/main/scala/com/shop/cart/Model.scala::Status local

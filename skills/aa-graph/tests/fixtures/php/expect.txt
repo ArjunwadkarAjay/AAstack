@@ -1,0 +1,63 @@
+# PHP fixture (format: tests/lib/expect.jq)
+node .                                          repo
+node src/Support                                dir
+field . packageName                             "acme/shop"
+field . ecosystem                               "composer"
+
+# definitions: class, interface, trait, methods, properties, class / namespace / define() constants
+node src/Models/Money.php::Money                class
+node src/Models/Money.php::Money.SCALE          constant
+node src/Models/Money.php::Money.__construct    method
+node src/Models/Money.php::Money.of             method
+node src/Models/Cart.php::Priced                interface
+node src/Models/Cart.php::Priced.total          method
+node src/Models/Cart.php::Entity.id             field
+node src/Models/Cart.php::Cart.lines            field
+node src/Models/Cart.php::Cart.MAX_LINES        constant
+node src/Support/HasItems.php::HasItems         trait
+node src/Support/HasItems.php::HasItems.items   field
+node src/Support/helpers.php::format_money      function
+node src/Support/helpers.php::CURRENCY          constant
+node src/Support/helpers.php::APP_DEBUG         constant
+nonode src/Models/Cart.php::Cart.total.sum      # locals are not nodes
+
+# visibility and PHPDoc
+field src/Models/Money.php::Money.of exported true
+field src/Models/Cart.php::Cart.lines exported false
+field src/Models/Cart.php::Cart.touch exported false
+field src/Models/Cart.php::Entity.id exported false
+field src/Models/Money.php::Money doc true
+field src/Models/Cart.php::Cart doc true
+field src/Support/helpers.php::format_money doc true
+field src/Support/helpers.php::cents_to_units doc false
+
+# imports: group use, use function (namespace directory), require_once, composer packages
+edge imports src/Models/Cart.php src/Support/HasItems.php resolved
+edge imports src/Models/Cart.php src/Support/Formatter.php resolved
+edge imports src/Models/Cart.php src/Support resolved
+edge imports src/Models/Cart.php src/Support/helpers.php resolved
+edge imports src/Models/Cart.php ext:composer/monolog/monolog external
+edge imports src/Support/Formatter.php ext:composer/guzzlehttp/guzzle external
+field ext:composer/guzzlehttp/guzzle purl "pkg:composer/guzzlehttp/guzzle"
+edge depends_on . ext:composer/phpunit/phpunit manifest
+nonode ext:composer/app
+nonode ext:composer/guzzlehttp
+
+# calls, instantiation, inheritance, traits
+edge calls src/Models/Cart.php::Cart.add src/Models/Cart.php::Cart.touch local
+edge calls src/Models/Cart.php::Cart.touch src/Models/Cart.php::Cart.count local
+edge calls src/Models/Cart.php::Cart.describe src/Support/helpers.php::format_money import
+edge calls src/Models/Cart.php::Cart.describe src/Support/Formatter.php::Formatter.upper import
+edge calls src/Support/helpers.php::format_money src/Support/helpers.php::cents_to_units local
+edge calls src/Models/Cart.php::Cart.total src/Models/Money.php::Money.plus unique
+edge instantiates src/Models/Money.php::Money.of src/Models/Money.php::Money local
+edge instantiates src/Support/Formatter.php::Formatter.fetch ext:composer/guzzlehttp/guzzle external
+noedge calls src/Models/Cart.php::Cart.count src/Models/Cart.php::Cart.count   # count() is the builtin
+edge extends src/Models/Cart.php::Cart src/Models/Cart.php::Entity local
+edge implements src/Models/Cart.php::Cart src/Models/Cart.php::Priced local
+edge implements src/Models/Cart.php::Cart src/Support/HasItems.php::HasItems import
+field src/Models/Cart.php::Cart externalBases ["Countable"]
+# KNOWN GAP: classes of the same namespace need no `use`; `new Money(0)` in Cart is `unique`
+# (Php is not in the same-directory `scoped` list of resolve_ref).
+edge instantiates src/Models/Cart.php::Cart.total src/Models/Money.php::Money unique
+# KNOWN GAP: promoted constructor properties (`__construct(private Money $price)`) are not fields.

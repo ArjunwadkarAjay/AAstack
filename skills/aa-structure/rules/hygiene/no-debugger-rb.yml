@@ -1,0 +1,22 @@
+id: no-debugger-rb
+language: Ruby
+severity: error
+message: 'Remove the debugger breakpoint.'
+metadata:
+  aa_standard: no-debugger
+  standard: 'Committed code contains no debugger statements or breakpoints.'
+  rationale: 'binding.pry, byebug and debugger stop the process and wait for a terminal, which hangs servers and CI jobs.'
+  pack: hygiene
+rule:
+  any:
+    - pattern: binding.pry
+    - pattern: binding.irb
+    - pattern: binding.break
+    - pattern: binding.b
+    - kind: identifier
+      regex: '^(?:byebug|debugger)$'
+      not:
+        inside:
+          any:
+            - kind: assignment
+            - kind: method_parameters

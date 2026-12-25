@@ -823,6 +823,7 @@
   // ============================================================================ navigation
   function focusNodeSoon(id) {
     setTimeout(() => {
+      if (isTyping(document.activeElement)) return;   // the user moved on to the search box or a comment
       const g = id && S.els && S.els.nodes.get(id);
       if (g) g.focus({ preventScroll: true });
       else el.canvas.focus({ preventScroll: true });
@@ -1662,7 +1663,7 @@
         case 'f': case 'F': fitView(); break;
         case '+': case '=': zoomBy(1.25); break;
         case '-': case '_': zoomBy(0.8); break;
-        case 'Backspace': case 'u': case 'U': if (t && t.tagName === 'BUTTON' && ev.key !== 'Backspace' && false) break; ev.preventDefault(); up(); break;
+        case 'Backspace': case 'u': case 'U': ev.preventDefault(); up(); break;
         case 'i': case 'I': toggleImpact(); break;
         case 'n': case 'N': neighbourhood(); break;
         case 'l': case 'L': el.layout.value = S.layout === 'layered' ? 'force' : 'layered'; setLayout(el.layout.value); break;
@@ -1671,8 +1672,8 @@
           else if (S.ego) up();
           else if (S.selected || S.selectedEdge) { S.selected = null; S.selectedEdge = null; restyle(); renderDetails(); }
           break;
-        case 'ArrowRight': case 'j': case 'J': if (review && !(t && t.getAttribute && t.getAttribute('role') === 'tab')) { ev.preventDefault(); step(1); } break;
-        case 'ArrowLeft': case 'k': case 'K': if (review && !(t && t.getAttribute && t.getAttribute('role') === 'tab')) { ev.preventDefault(); step(-1); } break;
+        case 'ArrowRight': case 'j': case 'J': if (review) { ev.preventDefault(); step(1); } break;
+        case 'ArrowLeft': case 'k': case 'K': if (review) { ev.preventDefault(); step(-1); } break;
         case 'a': case 'A': if (review) { ev.preventDefault(); decide('accept'); } break;
         case 'x': case 'X': if (review) { ev.preventDefault(); decide('reject'); } break;
         case 'c': case 'C': if (review) { ev.preventDefault(); focusComment(); } break;

@@ -1,0 +1,13 @@
+id: no-bare-except-py
+language: Python
+severity: error
+message: 'Bare except also catches SystemExit and KeyboardInterrupt.'
+note: 'Catch the specific exception, or `except Exception:` if you really mean all errors.'
+metadata:
+  aa_standard: no-bare-except
+  standard: 'Python code never uses a bare `except:`; it names the exceptions it handles.'
+  rationale: 'A bare except swallows Ctrl-C, sys.exit() and programming errors alike (flake8 E722, pylint W0702).'
+  pack: python
+rule:
+  kind: except_clause
+  regex: '^except\s*:'

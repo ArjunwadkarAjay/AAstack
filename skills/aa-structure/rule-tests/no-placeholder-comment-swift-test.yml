@@ -1,0 +1,19 @@
+id: no-placeholder-comment-swift
+valid:
+  - "// Compute the total price.\nlet x = 1"
+  - "// TODO(#123): retry on 503\nlet x = 1"
+  - "// TODO: implement retry with backoff (#42)\nlet x = 1"
+  - "// The rest of the code assumes a sorted list.\nlet x = 1"
+  - "// spread ...rest into the call\nlet x = 1"
+  - "/* Methods to be implemented by subclasses. */\nlet x = 1"
+invalid:
+  - "// ... rest of code\nlet x = 1"
+  - "// ...existing code...\nlet x = 1"
+  - "/* ... */\nlet x = 1"
+  - "// ...\nlet x = 1"
+  - "// TODO: implement\nlet x = 1"
+  - "// TODO implement this function\nlet x = 1"
+  - "// implementation goes here\nlet x = 1"
+  - "// Add your logic here\nlet x = 1"
+  - "// rest of the file unchanged\nlet x = 1"
+  - "// (code omitted for brevity)\nlet x = 1"

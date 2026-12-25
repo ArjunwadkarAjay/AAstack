@@ -1,0 +1,11 @@
+id: no-focused-test-js
+valid:
+  - "it('adds', () => {});"
+  - "describe('cart', () => {});"
+  - "const one = list.only(1);"
+invalid:
+  - "it.only('adds', () => {});"
+  - "describe.only('cart', () => {});"
+  - "test.describe.only('suite', () => {});"
+  - "fit('adds', () => {});"
+  - "fdescribe('cart', () => {});"

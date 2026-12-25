@@ -1,0 +1,69 @@
+# Java fixture (format: tests/lib/expect.jq)
+node .                                          repo
+field . packageName                             "com.shop/shop"
+node src/main/java/com/shop/cart                                    dir
+
+# definitions
+node src/main/java/com/shop/cart/Cart.java::Cart                    class
+node src/main/java/com/shop/cart/Base.java::Base                    class
+node src/main/java/com/shop/cart/Sizer.java::Sizer                  interface
+node src/main/java/com/shop/cart/Sizer.java::Sizer.size             method
+node src/main/java/com/shop/cart/Cart.java::Cart.Status             enum
+node src/main/java/com/shop/cart/Cart.java::Cart.Status.OPEN        constant
+node src/main/java/com/shop/cart/Cart.java::Cart.Line               record
+node src/main/java/com/shop/cart/Cart.java::Cart.Line.sku           field
+node src/main/java/com/shop/cart/Cart.java::Cart.MAX_LINES          constant     # static final
+node src/main/java/com/shop/cart/Cart.java::Cart.lines              field
+node src/main/java/com/shop/cart/Cart.java::Cart.Cart               method       # constructor
+node src/main/java/com/shop/cart/Cart.java::Cart.add                method
+node src/main/java/com/shop/money/Money.java::Money                 class
+node src/main/java/com/shop/money/Money.java::Money.CURRENCY        constant
+node src/main/java/com/shop/money/Money.java::Money.cents           field
+node src/main/java/com/shop/money/Money.java::Money.of              method
+node src/main/java/com/shop/app/Main.java::Main.main                method
+nonode src/main/java/com/shop/cart/Cart.java::Cart.subtotal.sum     # locals are not nodes
+
+# visibility (public API only) and Javadoc
+field src/main/java/com/shop/cart/Cart.java::Cart exported true
+field src/main/java/com/shop/cart/Cart.java::Cart.lines exported false
+field src/main/java/com/shop/cart/Cart.java::Cart.checked exported false        # package-private
+field src/main/java/com/shop/app/PriceFormatter.java::PriceFormatter exported false
+field src/main/java/com/shop/cart/Sizer.java::Sizer.size exported true          # interface member
+field src/main/java/com/shop/cart/Cart.java::Cart.Status.OPEN exported true
+field src/main/java/com/shop/cart/Cart.java::Cart.Line.sku exported true        # record component accessor
+field src/main/java/com/shop/cart/Cart.java::Cart doc true
+field src/main/java/com/shop/cart/Cart.java::Cart.add doc true
+field src/main/java/com/shop/cart/Cart.java::Cart.MAX_LINES doc false
+field src/main/java/com/shop/money/Money.java::Money.of doc true
+field src/main/java/com/shop/money/Money.java::Money.add doc false
+
+# imports: class, static, wildcard (package dir), externals mapped to Maven coordinates
+edge imports src/main/java/com/shop/cart/Cart.java src/main/java/com/shop/money/Money.java resolved
+edge imports src/main/java/com/shop/app/PriceFormatter.java src/main/java/com/shop/money/Money.java resolved
+edge imports src/main/java/com/shop/app/Main.java src/main/java/com/shop/cart resolved
+edge imports src/main/java/com/shop/cart/Cart.java ext:maven/com.google.guava/guava external
+edge imports src/main/java/com/shop/app/Main.java ext:maven/com.fasterxml.jackson.core/jackson-databind external
+field ext:maven/com.google.guava/guava purl "pkg:maven/com.google.guava/guava"
+edge depends_on . ext:maven/com.google.guava/guava manifest
+edge depends_on . ext:maven/org.junit.jupiter/junit-jupiter manifest
+nonode std:jvm/java.util
+
+# calls and instantiation
+edge calls src/main/java/com/shop/cart/Cart.java::Cart.add src/main/java/com/shop/cart/Cart.java::Cart.size local
+edge calls src/main/java/com/shop/cart/Cart.java::Cart.add src/main/java/com/shop/money/Money.java::Money.of import
+edge instantiates src/main/java/com/shop/cart/Cart.java::Cart.add src/main/java/com/shop/cart/Cart.java::Cart.Line local
+edge calls src/main/java/com/shop/cart/Cart.java::Cart.subtotal src/main/java/com/shop/money/Money.java::Money.of import
+edge calls src/main/java/com/shop/cart/Cart.java::Cart.snapshot ext:maven/com.google.guava/guava external
+edge instantiates src/main/java/com/shop/app/Main.java::Main.main src/main/java/com/shop/cart/Cart.java::Cart
+edge instantiates src/main/java/com/shop/app/Main.java::Main.main src/main/java/com/shop/app/PriceFormatter.java::PriceFormatter scoped   # same package, no import
+edge calls src/main/java/com/shop/app/Main.java::Main.main src/main/java/com/shop/app/PriceFormatter.java::PriceFormatter.format
+edge calls src/main/java/com/shop/app/Main.java::Main.main src/main/java/com/shop/cart/Cart.java::Cart.subtotal
+edge instantiates src/main/java/com/shop/app/Main.java::Main.main ext:maven/com.fasterxml.jackson.core/jackson-databind external
+# KNOWN GAP: calls through a static import (round) are not resolved
+# edge calls src/main/java/com/shop/cart/Cart.java::Cart.subtotal src/main/java/com/shop/money/Money.java::Money.round import
+edge instantiates src/main/java/com/shop/money/Money.java::Money.of src/main/java/com/shop/money/Money.java::Money local
+
+# inheritance
+edge extends src/main/java/com/shop/cart/Cart.java::Cart src/main/java/com/shop/cart/Base.java::Base
+edge implements src/main/java/com/shop/cart/Base.java::Base src/main/java/com/shop/cart/Sizer.java::Sizer
+field src/main/java/com/shop/cart/Cart.java::Cart externalBases ["java.io.Serializable"]

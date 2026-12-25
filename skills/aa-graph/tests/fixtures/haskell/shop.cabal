@@ -1,0 +1,13 @@
+cabal-version: 2.4
+name:          shop
+version:       0.1.0
+
+library
+  exposed-modules: Shop.Cart, Shop.Pricing
+  hs-source-dirs:  src
+  build-depends:   base >=4 && <5, containers, aeson >= 2.0
+
+executable shop
+  main-is:        Main.hs
+  hs-source-dirs: app
+  build-depends:  base, shop

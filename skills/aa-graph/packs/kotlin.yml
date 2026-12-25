@@ -1,0 +1,184 @@
+# AAstack graph pack: Kotlin.
+#
+# Same format as typescript.yml (see there for the meaning of `metadata`).
+# The Kotlin grammar has almost no field names, so rules select children by kind and position.
+# - `class` / `data class` / `sealed class` are classes, `interface` interfaces, `enum class` enums
+#   (entries are constants), `object` objects, `typealias` types. Companion objects are not nodes:
+#   their members belong to the class (as `Cart.create()` reads in Kotlin).
+# - Properties: in a class body or a `val`/`var` constructor parameter -> field; `const val` -> constant;
+#   top-level `val` -> constant, top-level `var` -> variable. Locals inside functions are not recorded.
+# - Imports: `import a.b.C` ($SRC a.b.C, $NAME C), `import a.b.C as D`, `import a.b.*` (form wildcard).
+#   Top-level functions are found in any file of the imported package directory.
+# - Supertypes (`: Base(), Sizer`) are `extends`; graph.jq turns those naming an interface into implements.
+# - Calls: `f()`, `x.f()`; constructor calls look like calls and become instantiations in graph.jq.
+# - KDoc `/** ... */` documents the declaration that follows it.
+
+# ------------------------------------------------------------------ definitions
+id: aag-kt-class
+language: Kotlin
+metadata: { aa: def, kind: class }
+rule:
+  kind: class_declaration
+  has: { kind: type_identifier, pattern: $NAME }
+  not: { regex: '^[^{(=]*\b(interface|enum)\b' }
+---
+id: aag-kt-interface
+language: Kotlin
+metadata: { aa: def, kind: interface }
+rule:
+  kind: class_declaration
+  has: { kind: type_identifier, pattern: $NAME }
+  regex: '^[^{(=]*\binterface\b'
+---
+id: aag-kt-enum
+language: Kotlin
+metadata: { aa: def, kind: enum }
+rule:
+  kind: class_declaration
+  has: { kind: type_identifier, pattern: $NAME }
+  regex: '^[^{(=]*\benum\b'
+---
+id: aag-kt-object
+language: Kotlin
+metadata: { aa: def, kind: object }
+rule: { kind: object_declaration, has: { kind: type_identifier, pattern: $NAME } }
+---
+id: aag-kt-typealias
+language: Kotlin
+metadata: { aa: def, kind: type }
+rule: { kind: type_alias, has: { kind: type_identifier, pattern: $NAME } }
+---
+id: aag-kt-function
+language: Kotlin
+metadata: { aa: def, kind: function }
+rule: { kind: function_declaration, has: { kind: simple_identifier, pattern: $NAME } }
+---
+id: aag-kt-secondary-constructor
+language: Kotlin
+metadata: { aa: def, kind: method }
+rule:
+  kind: secondary_constructor
+  inside: { kind: class_body, inside: { kind: class_declaration, has: { kind: type_identifier, pattern: $NAME } } }
+---
+id: aag-kt-property
+language: Kotlin
+metadata: { aa: def, kind: field }
+rule:
+  kind: property_declaration
+  has: { kind: variable_declaration, has: { kind: simple_identifier, pattern: $NAME } }
+  inside: { kind: class_body }
+---
+id: aag-kt-constructor-property
+language: Kotlin
+metadata: { aa: def, kind: field }
+rule:
+  kind: class_parameter
+  all: [{ has: { kind: binding_pattern_kind } }, { has: { kind: simple_identifier, pattern: $NAME } }]
+---
+id: aag-kt-const
+language: Kotlin
+metadata: { aa: def, kind: constant }
+rule:
+  kind: property_declaration
+  all:
+    - has: { kind: variable_declaration, has: { kind: simple_identifier, pattern: $NAME } }
+    - has: { kind: modifiers, regex: '\bconst\b' }
+---
+id: aag-kt-top-val
+language: Kotlin
+metadata: { aa: def, kind: constant }
+rule:
+  kind: property_declaration
+  all:
+    - has: { kind: variable_declaration, has: { kind: simple_identifier, pattern: $NAME } }
+    - has: { kind: binding_pattern_kind, regex: '^val$' }
+  inside: { kind: source_file }
+---
+id: aag-kt-top-var
+language: Kotlin
+metadata: { aa: def, kind: variable }
+rule:
+  kind: property_declaration
+  all:
+    - has: { kind: variable_declaration, has: { kind: simple_identifier, pattern: $NAME } }
+    - has: { kind: binding_pattern_kind, regex: '^var$' }
+  inside: { kind: source_file }
+---
+id: aag-kt-enum-entry
+language: Kotlin
+metadata: { aa: def, kind: constant }
+rule: { kind: enum_entry, has: { kind: simple_identifier, pattern: $NAME } }
+
+# ------------------------------------------------------------------ supertypes
+---
+id: aag-kt-supertype
+language: Kotlin
+metadata: { aa: base, rel: extends }
+rule:
+  kind: user_type
+  pattern: $NAME
+  any:
+    - inside: { kind: delegation_specifier }
+    - inside: { kind: constructor_invocation, inside: { kind: delegation_specifier } }
+
+# ------------------------------------------------------------------ imports
+---
+id: aag-kt-import
+language: Kotlin
+metadata: { aa: import }
+rule:
+  kind: import_header
+  has:
+    kind: identifier
+    pattern: $SRC
+    has: { kind: simple_identifier, nthChild: { position: 1, reverse: true }, pattern: $NAME }
+  not: { has: { any: [{ kind: import_alias }, { kind: wildcard_import }] } }
+---
+id: aag-kt-import-alias
+language: Kotlin
+metadata: { aa: import }
+rule:
+  kind: import_header
+  all:
+    - has:
+        kind: identifier
+        pattern: $SRC
+        has: { kind: simple_identifier, nthChild: { position: 1, reverse: true }, pattern: $NAME }
+    - has: { kind: import_alias, has: { any: [{ kind: type_identifier }, { kind: simple_identifier }], pattern: $ALIAS } }
+---
+id: aag-kt-import-wildcard
+language: Kotlin
+metadata: { aa: import, form: wildcard }
+rule:
+  kind: import_header
+  all: [{ has: { kind: identifier, pattern: $SRC } }, { has: { kind: wildcard_import } }]
+
+# ------------------------------------------------------------------ references
+---
+id: aag-kt-call
+language: Kotlin
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  all: [{ has: { kind: simple_identifier, nthChild: 1, pattern: $NAME } }, { has: { kind: call_suffix } }]
+---
+id: aag-kt-member-call
+language: Kotlin
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  all:
+    - has: { kind: call_suffix }
+    - has:
+        kind: navigation_expression
+        nthChild: 1
+        all:
+          - has: { nthChild: 1, pattern: $RECV }
+          - has: { kind: navigation_suffix, has: { kind: simple_identifier, pattern: $NAME } }
+
+# ------------------------------------------------------------------ doc comments
+---
+id: aag-kt-doc
+language: Kotlin
+metadata: { aa: doc, style: doc }
+rule: { kind: multiline_comment, regex: '^/\*\*' }

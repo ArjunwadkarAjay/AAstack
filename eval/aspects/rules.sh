@@ -13,22 +13,28 @@
 #   --limit N            first N rules; --lang L: only rules of language L
 #   --rules-dir DIR      default skills/aa-structure/rules
 #   --tests-dir DIR      default skills/aa-structure/rule-tests
-#   --json OUT           default eval/runs/aspects/rules.json
+#   --json OUT           default eval/runs/aspects/rules.json (violations: rules-violations-RUN.json)
+#   --violations RUN     instead: count NEW rule findings (severity error or warning) that each agent
+#                        patch of eval/runs/RUN introduces, per condition. Each patch is applied to the
+#                        touched files of its base commit (from the prepared work repo) and both sides
+#                        are scanned with the rule library; new = after minus before, matched by rule,
+#                        file and matched text, so line shifts do not count.
 #
 # For each rule with a test file (<tests-dir>/<id>-test.yml) the generator sees only the rule id, its
 # language and metadata.standard (or the message). The candidate's id and language lines are forced
 # to the expected ones, then `ast-grep test --skip-snapshot-tests` runs the held-out valid/invalid
 # cases. LLM generation uses `claude -p --output-format json --tools ""` (no tools, no repo access).
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../lib/eval-common.sh
 . "$HERE/../lib/eval-common.sh"
 
-dry=false; cand=""; conditions="plain,skill"; model=""; samples=1; limit=""; lang=""; json=""
+viol=""; dry=false; cand=""; conditions="plain,skill"; model=""; samples=1; limit=""; lang=""; json=""
 rules_dir="$AASTACK_HOME/skills/aa-structure/rules"; tests_dir="$AASTACK_HOME/skills/aa-structure/rule-tests"
 while (($#)); do
   case "$1" in
     --dry-run) dry=true; shift ;;
+    --violations) viol="$2"; shift 2 ;;
     --candidates) cand="$2"; shift 2 ;;
     --conditions) conditions="$2"; shift 2 ;;
     --model) model="$2"; shift 2 ;;
@@ -45,6 +51,60 @@ done
 aa_need jq awk
 aa_sg_init
 [[ -d "$rules_dir" ]] || aa_die "rules dir not found: $rules_dir"
+if [[ -n "$viol" ]]; then
+  rundir="$EVAL_RUNS/$viol"; [[ -d "$rundir" ]] || aa_die "no such run: $rundir"
+  [[ -n "$json" ]] || json="$EVAL_RUNS/aspects/rules-violations-$(ev_slug "$viol").json"
+  mkdir -p "$(dirname "$json")"
+  aa_tmpdir tmp
+  cfg="$tmp/cfg"; mkdir -p "$cfg/rules" "$cfg/utils"
+  cp -R "$rules_dir/." "$cfg/rules/"
+  [[ -d "$AASTACK_HOME/skills/aa-structure/utils" ]] && cp -R "$AASTACK_HOME/skills/aa-structure/utils/." "$cfg/utils/" 2>/dev/null
+  printf 'ruleDirs:\n  - %s/rules\nutilDirs:\n  - %s/utils\n' "$cfg" "$cfg" > "$cfg/sgconfig.yml"
+  # scan DIR FILELIST -> "rule|file|text" keys of error/warning findings, one per line
+  scan() {
+    local files=() f
+    while IFS= read -r f; do [[ -f "$1/$f" ]] && files+=("$f"); done < "$2"
+    ((${#files[@]})) || return 0
+    (cd "$1" && "${AA_SG[@]}" scan -c "$cfg/sgconfig.yml" --json=stream -- "${files[@]}" 2>/dev/null) \
+      | jq -r 'select(.severity == "error" or .severity == "warning") | [.ruleId, .file, (.text | gsub("\\s+"; " "))] | join("|")' 2>/dev/null || true
+  }
+  : > "$tmp/rows.jsonl"
+  for f in "$rundir"/*/s*/*.json; do
+    [[ -f "$f" ]] || continue
+    jq -e '.format == "aastack.eval-result/v1"' "$f" >/dev/null 2>&1 || continue
+    id=$(jq -r .instance_id "$f"); c=$(jq -r .condition "$f"); sd=$(jq -r .seed "$f"); base=$(jq -r '.base_commit // empty' "$f")
+    jq -r '.model_patch // ""' "$f" > "$tmp/p.diff"
+    [[ -s "$tmp/p.diff" ]] || continue
+    wr="$(ev_task_dir "$viol" "$c" "$id")/repo"
+    [[ -d "$wr/.git" && -n "$base" ]] || { aa_warn "$c/$id: no work repo or base; skipped"; continue; }
+    awk '/^diff --git / { f = $3; sub(/^a\//, "", f); print f } /^\+\+\+ b\// { f = substr($0, 7); print f }' "$tmp/p.diff" | LC_ALL=C sort -u > "$tmp/files.txt"
+    rm -rf "$tmp/before" "$tmp/after"; mkdir -p "$tmp/before" "$tmp/after"
+    : > "$tmp/exist.txt"
+    while IFS= read -r p; do git -C "$wr" cat-file -e "$base:$p" 2>/dev/null && printf '%s\n' "$p" >> "$tmp/exist.txt"; done < "$tmp/files.txt"
+    if [[ -s "$tmp/exist.txt" ]]; then
+      tr '\n' '\0' < "$tmp/exist.txt" | xargs -0 git -C "$wr" archive --format=tar "$base" -- | tar -x -C "$tmp/before"
+      cp -R "$tmp/before/." "$tmp/after/"
+    fi
+    if ! (cd "$tmp/after" && git apply --whitespace=nowarn "$tmp/p.diff") 2>/dev/null; then
+      aa_warn "$c/$id: patch does not apply; skipped"; continue
+    fi
+    scan "$tmp/before" "$tmp/files.txt" | LC_ALL=C sort > "$tmp/b.keys"
+    scan "$tmp/after" "$tmp/files.txt" | LC_ALL=C sort > "$tmp/a.keys"
+    LC_ALL=C comm -13 "$tmp/b.keys" "$tmp/a.keys" > "$tmp/new.keys"
+    jq -R -s -c --arg id "$id" --arg c "$c" --argjson s "$sd" '
+      split("\n") | map(select(length > 0)) | {instance_id: $id, condition: $c, seed: $s, new: length,
+        rules: (map(split("|")[0]) | group_by(.) | map({key: .[0], value: length}) | from_entries)}' "$tmp/new.keys" >> "$tmp/rows.jsonl"
+  done
+  [[ -s "$tmp/rows.jsonl" ]] || aa_die "no scorable patches in $rundir"
+  jq -s --arg run "$viol" '{format: "aastack.eval-aspect/v1", aspect: "rule-violations", run: $run,
+    by_condition: (group_by(.condition) | map({key: .[0].condition, value: {patches: length,
+      mean_new_violations: (map(.new) | add / length), share_with_new: ((map(select(.new > 0)) | length) / length)}}) | from_entries),
+    per_attempt: .}' "$tmp/rows.jsonl" > "$json"
+  jq -r '"| condition | patches | mean new violations | patches with any |", "|---|---:|---:|---:|",
+    (.by_condition | to_entries[] | "| \(.key) | \(.value.patches) | \((.value.mean_new_violations * 100 | round) / 100) | \((.value.share_with_new * 1000 | round) / 10)% |")' "$json"
+  aa_ok "details: $json"
+  exit 0
+fi
 [[ -n "$json" ]] || json="$EVAL_RUNS/aspects/rules.json"
 mkdir -p "$(dirname "$json")"
 $dry && conditions="reference"

@@ -1,0 +1,217 @@
+# AAstack graph pack: Python.
+#
+# Same format as typescript.yml (see there for the meaning of `metadata`).
+# - Classes: `class X(Enum)` is an enum (its members are constants), `class X(Protocol)` an interface.
+# - Fields are class-level attributes (annotated or assigned, dataclass fields included). Attributes
+#   only assigned through `self.x = ...` inside methods are not recorded (they would nest in the method).
+# - Module-level assignments: UPPER_CASE names are constants, the others variables; `x = lambda ...`
+#   is a function; `type X = ...` and `X: TypeAlias = ...` are types.
+# - Imports: `import a.b` (form module, local name a.b), `import a.b as c`, `from m import x [as y]`,
+#   `from m import *` (form module). Relative modules keep their dots in $SRC.
+# - Docstrings are the first string statement of a class or function body (style docstring).
+
+# ------------------------------------------------------------------ definitions
+id: aag-py-class
+language: Python
+metadata: { aa: def, kind: class }
+rule:
+  kind: class_definition
+  has: { field: name, pattern: $NAME }
+  not:
+    has:
+      field: superclasses
+      has: { any: [{ kind: identifier }, { kind: attribute }], regex: '(^|\.)(Enum|IntEnum|StrEnum|Flag|IntFlag|Protocol)$' }
+---
+id: aag-py-enum
+language: Python
+metadata: { aa: def, kind: enum }
+rule:
+  kind: class_definition
+  all:
+    - has: { field: name, pattern: $NAME }
+    - has:
+        field: superclasses
+        has: { any: [{ kind: identifier }, { kind: attribute }], regex: '(^|\.)(Enum|IntEnum|StrEnum|Flag|IntFlag)$' }
+---
+id: aag-py-protocol
+language: Python
+metadata: { aa: def, kind: interface }
+rule:
+  kind: class_definition
+  all:
+    - has: { field: name, pattern: $NAME }
+    - has:
+        field: superclasses
+        has: { any: [{ kind: identifier }, { kind: attribute }], regex: '(^|\.)Protocol$' }
+---
+id: aag-py-function
+language: Python
+metadata: { aa: def, kind: function }
+rule: { kind: function_definition, has: { field: name, pattern: $NAME } }
+---
+id: aag-py-lambda
+language: Python
+metadata: { aa: def, kind: function }
+rule:
+  kind: assignment
+  all:
+    - has: { field: left, kind: identifier, pattern: $NAME }
+    - has: { field: right, kind: lambda }
+  inside: { kind: expression_statement, inside: { kind: module } }
+---
+id: aag-py-class-attribute
+language: Python
+metadata: { aa: def, kind: field }
+rule:
+  kind: assignment
+  has: { field: left, kind: identifier, pattern: $NAME }
+  inside: { kind: expression_statement, inside: { kind: block, inside: { kind: class_definition } } }
+---
+id: aag-py-enum-member
+language: Python
+metadata: { aa: def, kind: constant }
+rule:
+  kind: assignment
+  has: { field: left, kind: identifier, pattern: $NAME }
+  inside:
+    kind: expression_statement
+    inside:
+      kind: block
+      inside:
+        kind: class_definition
+        has:
+          field: superclasses
+          has: { any: [{ kind: identifier }, { kind: attribute }], regex: '(^|\.)(Enum|IntEnum|StrEnum|Flag|IntFlag)$' }
+---
+id: aag-py-module-variable
+language: Python
+metadata: { aa: def, kind: variable }
+rule:
+  kind: assignment
+  has: { field: left, kind: identifier, pattern: $NAME }
+  not: { has: { field: right, kind: lambda } }
+  inside: { kind: expression_statement, inside: { kind: module } }
+---
+id: aag-py-module-constant
+language: Python
+metadata: { aa: def, kind: constant }
+rule:
+  kind: assignment
+  has: { field: left, kind: identifier, regex: '^_?[A-Z][A-Z0-9_]*$', pattern: $NAME }
+  not: { has: { field: right, kind: lambda } }
+  inside: { kind: expression_statement, inside: { kind: module } }
+---
+id: aag-py-type-alias
+language: Python
+metadata: { aa: def, kind: type }
+rule: { kind: type_alias_statement, has: { field: left, has: { kind: identifier, pattern: $NAME } } }
+---
+id: aag-py-typealias-annotation
+language: Python
+metadata: { aa: def, kind: type }
+rule:
+  kind: assignment
+  all:
+    - has: { field: left, kind: identifier, pattern: $NAME }
+    - has: { field: type, regex: '^(typing\.)?TypeAlias$' }
+  inside: { kind: expression_statement, inside: { kind: module } }
+
+# ------------------------------------------------------------------ base classes
+---
+id: aag-py-base
+language: Python
+metadata: { aa: base, rel: extends }
+rule:
+  any: [{ kind: identifier }, { kind: attribute }]
+  pattern: $NAME
+  not: { regex: '^(object|Protocol|Generic|ABC|Enum|IntEnum|StrEnum|Flag|IntFlag)$' }
+  inside: { kind: argument_list, inside: { kind: class_definition, field: superclasses } }
+---
+id: aag-py-base-generic
+language: Python
+metadata: { aa: base, rel: extends }
+rule:
+  kind: subscript
+  has: { field: value, pattern: $NAME, not: { regex: '^(Protocol|Generic)$' } }
+  inside: { kind: argument_list, inside: { kind: class_definition, field: superclasses } }
+
+# ------------------------------------------------------------------ imports
+---
+id: aag-py-import
+language: Python
+metadata: { aa: import, form: module }
+rule:
+  kind: dotted_name
+  pattern: $SRC
+  inside: { kind: import_statement, field: name }
+---
+id: aag-py-import-alias
+language: Python
+metadata: { aa: import, form: namespace }
+rule:
+  kind: aliased_import
+  all: [{ has: { field: name, pattern: $SRC } }, { has: { field: alias, pattern: $ALIAS } }]
+  inside: { kind: import_statement }
+---
+id: aag-py-from-import
+language: Python
+metadata: { aa: import }
+rule:
+  kind: dotted_name
+  pattern: $NAME
+  inside: { kind: import_from_statement, field: name, has: { field: module_name, pattern: $SRC } }
+---
+id: aag-py-from-import-alias
+language: Python
+metadata: { aa: import }
+rule:
+  kind: aliased_import
+  all: [{ has: { field: name, pattern: $NAME } }, { has: { field: alias, pattern: $ALIAS } }]
+  inside: { kind: import_from_statement, has: { field: module_name, pattern: $SRC } }
+---
+id: aag-py-from-import-wildcard
+language: Python
+metadata: { aa: import, form: module }
+rule:
+  kind: import_from_statement
+  all: [{ has: { field: module_name, pattern: $SRC } }, { has: { kind: wildcard_import } }]
+---
+id: aag-py-import-module-call
+language: Python
+metadata: { aa: import, form: module }
+rule:
+  kind: call
+  all:
+    - has: { field: function, regex: '^(importlib\.)?import_module$' }
+    - has: { field: arguments, has: { kind: string, pattern: $SRC } }
+
+# ------------------------------------------------------------------ references
+---
+id: aag-py-call
+language: Python
+metadata: { aa: ref, rel: calls }
+rule: { kind: call, has: { field: function, kind: identifier, pattern: $NAME } }
+---
+id: aag-py-member-call
+language: Python
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call
+  has:
+    field: function
+    kind: attribute
+    all: [{ has: { field: object, pattern: $RECV } }, { has: { field: attribute, pattern: $NAME } }]
+
+# ------------------------------------------------------------------ docstrings
+---
+id: aag-py-docstring
+language: Python
+metadata: { aa: doc, style: docstring }
+rule:
+  kind: string
+  inside:
+    kind: expression_statement
+    nthChild: 1
+    inside:
+      kind: block
+      inside: { any: [{ kind: function_definition }, { kind: class_definition }] }

@@ -1,0 +1,8 @@
+id: no-empty-catch-go
+valid:
+  - "func f() error { if err != nil { return err }; return nil }"
+  - "func f() { if err != nil { /* best effort: the cache is optional */ } }"
+  - "func f() { if x != nil { } }"
+invalid:
+  - "func f() { if err != nil { } }"
+  - "func f() { if writeErr != nil {} }"

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# deploy — push the current build.
+set -eo pipefail
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+source "$HERE/../lib/log.sh"
+. "$HERE/../lib/util.sh"
+
+# Deploy to one region.
+deploy_region() {
+  log_info "deploying to $(region_or_default "$1")"
+}
+
+main() {
+  [[ $# -gt 0 ]] || log_die "usage: deploy REGION"
+  deploy_region "$1"
+}
+
+main "$@"

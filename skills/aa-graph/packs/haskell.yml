@@ -1,0 +1,120 @@
+# AAstack graph pack: Haskell. Format and metadata: see typescript.yml.
+# data/newtype/type -> type, constructors -> function, record fields -> field (all top-level, as in
+# Haskell), type classes -> interface with their signatures as methods, instances -> implements.
+# Functions are their equations (top-level signatures are not nodes, so the node spans the code);
+# the equations of one function share a node (deduplicated by id).
+id: aag-hs-data
+language: Haskell
+metadata: { aa: def, kind: type }
+rule:
+  any: [{ kind: data_type }, { kind: newtype }, { kind: type_synonym }, { kind: type_family }]
+  has: { field: name, pattern: $NAME }
+---
+id: aag-hs-constructor
+language: Haskell
+metadata: { aa: def, kind: function }
+rule:
+  kind: constructor
+  pattern: $NAME
+  inside:
+    field: name
+    any: [{ kind: prefix }, { kind: record }, { kind: infix }, { kind: newtype_constructor }]
+---
+id: aag-hs-field
+language: Haskell
+metadata: { aa: def, kind: field }
+rule: { kind: variable, pattern: $NAME, inside: { kind: field_name } }
+---
+id: aag-hs-class
+language: Haskell
+metadata: { aa: def, kind: interface }
+rule: { kind: class, has: { field: name, pattern: $NAME } }
+---
+id: aag-hs-class-method
+language: Haskell
+metadata: { aa: def, kind: method }
+rule:
+  kind: signature
+  has: { field: name, pattern: $NAME }
+  inside: { kind: class_declarations }
+---
+# instance Named Shape where ...  -> Shape implements Named
+id: aag-hs-instance
+language: Haskell
+metadata: { aa: base, rel: implements }
+rule:
+  kind: instance
+  all:
+    - has: { field: name, pattern: $NAME }
+    - has: { field: patterns, has: { kind: name, pattern: $RECV } }
+
+---
+id: aag-hs-function
+language: Haskell
+metadata: { aa: def, kind: function }
+rule: { kind: function, has: { field: name, pattern: $NAME }, inside: { kind: declarations } }
+---
+# top-level value bindings: literals are constants, anything else (main = do ...) a function
+id: aag-hs-bind
+language: Haskell
+metadata: { aa: def, kind: function }
+rule:
+  kind: bind
+  has: { field: name, kind: variable, pattern: $NAME }
+  not: { has: { field: match, has: { field: expression, kind: literal } } }
+  inside: { kind: declarations }
+---
+id: aag-hs-bind-constant
+language: Haskell
+metadata: { aa: def, kind: constant }
+rule:
+  kind: bind
+  all:
+    - has: { field: name, kind: variable, pattern: $NAME }
+    - has: { field: match, has: { field: expression, kind: literal } }
+  inside: { kind: declarations }
+---
+id: aag-hs-import
+language: Haskell
+metadata: { aa: import, form: module }
+rule:
+  kind: import
+  has: { field: module, pattern: $SRC }
+  not: { any: [{ has: { field: alias, kind: module } }, { has: { field: names, kind: import_list } }] }
+---
+id: aag-hs-import-alias
+language: Haskell
+metadata: { aa: import, form: namespace }
+rule:
+  kind: import
+  all: [{ has: { field: module, pattern: $SRC } }, { has: { field: alias, pattern: $ALIAS } }]
+---
+id: aag-hs-import-name
+language: Haskell
+metadata: { aa: import }
+rule:
+  kind: import_name
+  any: [{ has: { field: variable, pattern: $NAME } }, { has: { field: type, pattern: $NAME } }]
+  inside:
+    kind: import_list
+    inside: { kind: import, has: { field: module, pattern: $SRC }, not: { regex: '\bhiding\b' } }
+---
+id: aag-hs-call
+language: Haskell
+metadata: { aa: ref, rel: calls }
+rule: { kind: apply, has: { field: function, kind: variable, pattern: $NAME } }
+---
+id: aag-hs-qualified-call
+language: Haskell
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: apply
+  has:
+    field: function
+    kind: qualified
+    all: [{ has: { field: module, pattern: $RECV } }, { has: { field: id, pattern: $NAME } }]
+---
+id: aag-hs-doc
+language: Haskell
+metadata: { aa: doc, style: doc }
+rule: { any: [{ kind: comment }, { kind: haddock }], regex: '^--\s*\|' }

@@ -1,0 +1,37 @@
+# Elixir fixture (format: tests/lib/expect.jq)
+field . packageName "shop"
+node lib/shop/cart.ex::Shop.Cart                module
+node lib/shop/cart.ex::Shop.Cart.Line           module      # nested defmodule
+node lib/shop/cart.ex::Shop.Cart.Line.new       function
+node lib/shop/cart.ex::Shop.Cart.add            function
+node lib/shop/cart.ex::Shop.Cart.total          function
+node lib/shop/cart.ex::Shop.Cart.sum            function
+node lib/shop/pricing.ex::Shop.Pricing          module
+node lib/shop/pricing.ex::Shop.Pricing.price    function    # def with a guard
+node lib/shop/pricing.ex::Shop.Pricing.lookup   function
+node lib/shop/pricing.ex::Shop.Pricing.tax_rate constant    # @tax_rate attribute
+node lib/shop.ex::Shop.checkout                 function
+nonode lib/shop/cart.ex::Shop.Cart.moduledoc
+field lib/shop/cart.ex::Shop.Cart.sum exported false
+field lib/shop/pricing.ex::Shop.Pricing.lookup exported false
+field lib/shop/cart.ex::Shop.Cart.add exported true
+field lib/shop/cart.ex::Shop.Cart doc true                  # @moduledoc
+field lib/shop/cart.ex::Shop.Cart.add doc true              # @doc
+field lib/shop/pricing.ex::Shop.Pricing.price doc true
+field lib/shop/cart.ex::Shop.Cart.total doc false
+field lib/shop/cart.ex::Shop.Cart.Line doc false            # @moduledoc false
+edge imports lib/shop/cart.ex lib/shop/pricing.ex resolved   # alias Shop.Pricing
+edge imports lib/shop.ex lib/shop/pricing.ex resolved        # import Shop.Pricing
+nonode ext:hex/Logger                                        # stdlib, kept only with --std
+edge depends_on . ext:hex/jason manifest
+edge depends_on . ext:hex/decimal manifest
+field ext:hex/jason purl "pkg:hex/jason"
+edge calls lib/shop/cart.ex::Shop.Cart.total lib/shop/cart.ex::Shop.Cart.sum local
+edge calls lib/shop/pricing.ex::Shop.Pricing.price lib/shop/pricing.ex::Shop.Pricing.lookup local
+edge calls lib/shop/cart.ex::Shop.Cart.add lib/shop/pricing.ex::Shop.Pricing.price unique
+edge calls lib/shop.ex::Shop.checkout lib/shop/cart.ex::Shop.Cart.total unique
+noedge calls lib/shop/pricing.ex::Shop.Pricing.price lib/shop/pricing.ex::Shop.Pricing.price  # def head is not a call
+# KNOWN GAP: calls to functions brought in by `import M` (with_tax) and alias-qualified calls resolve
+# by unique name, not through the import: module members are not top-level names of their file.
+# edge calls lib/shop.ex::Shop.checkout lib/shop/pricing.ex::Shop.Pricing.with_tax import
+# KNOWN GAP: defstruct fields are not nodes (keyword names carry a trailing colon).

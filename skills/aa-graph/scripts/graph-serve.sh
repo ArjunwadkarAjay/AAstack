@@ -9,14 +9,15 @@
 #   --no-build     do not build .aastack/out/graph.json when it is missing
 # Prints the viewer URL, for example
 #   http://127.0.0.1:8765/.aastack/out/viewer/index.html?graph=/.aastack/out/graph.json&proposals=/docs/proposals/P-0001.json
-# Proposals are the docs/proposals/*.json files (reviews, *.review.json, are left out).
+# Proposals are the docs/proposals/*.json files; saved reviews (*.review.json) go in reviews=,
+# so the viewer restores their decisions.
 # When the viewer (skills/aa-graph/viewer) is outside the repository, as for a plugin install, it is copied
 # into <root>/.aastack/out/viewer/ so that one server serves the viewer, the graph and the proposals.
 # Server: python3 -m http.server, else ruby (webrick), php -S or busybox httpd; it listens on 127.0.0.1 only.
 # The viewer also works without a server: open viewer/index.html and pick the files.
 set -eo pipefail
 HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-SKILL=$(cd "$HERE/.." && pwd)
+SKILL=$(cd -P "$HERE/.." && pwd)
 # shellcheck source=../../../lib/common.sh
 . "$HERE/../../../lib/common.sh"
 
@@ -74,15 +75,18 @@ uri_path() { # repo-relative path -> /percent/encoded/path
   jq -rn --arg p "$1" '"/" + ($p | split("/") | map(@uri) | join("/"))'
 }
 query="graph=$(uri_path "${graph#"$root"/}")"
-props=""
+props=""; reviews=""
 if [[ -d "$root/docs/proposals" ]]; then
   for f in "$root"/docs/proposals/*.json; do
     [[ -f "$f" ]] || continue
-    case "$f" in *.review.json) continue ;; esac
-    props="${props:+$props,}$(uri_path "${f#"$root"/}")"
+    case "$f" in
+      *.review.json) reviews="${reviews:+$reviews,}$(uri_path "${f#"$root"/}")" ;;
+      *) props="${props:+$props,}$(uri_path "${f#"$root"/}")" ;;
+    esac
   done
 fi
 [[ -n "$props" ]] && query="$query&proposals=$props"
+[[ -n "$reviews" ]] && query="$query&reviews=$reviews"
 
 # ------------------------------------------------------------------ server
 busy() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }

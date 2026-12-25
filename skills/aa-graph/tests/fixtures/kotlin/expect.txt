@@ -1,0 +1,73 @@
+# Kotlin fixture (format: tests/lib/expect.jq)
+node .                                        repo
+node src/main/kotlin/com/shop/cart                                  dir
+
+# definitions
+node src/main/kotlin/com/shop/cart/Cart.kt::Cart                    class
+node src/main/kotlin/com/shop/cart/Model.kt::Base                   class
+node src/main/kotlin/com/shop/cart/Model.kt::Sizer                  interface
+node src/main/kotlin/com/shop/cart/Model.kt::Sizer.size             method
+node src/main/kotlin/com/shop/cart/Model.kt::Line                   class
+node src/main/kotlin/com/shop/cart/Model.kt::Line.sku               field          # val constructor parameter
+node src/main/kotlin/com/shop/cart/Model.kt::Base.id                field
+node src/main/kotlin/com/shop/cart/Cart.kt::Cart.Status             enum
+node src/main/kotlin/com/shop/cart/Cart.kt::Cart.Status.OPEN        constant
+node src/main/kotlin/com/shop/cart/Cart.kt::Cart.lines              field
+node src/main/kotlin/com/shop/cart/Cart.kt::Cart.status             field
+node src/main/kotlin/com/shop/cart/Cart.kt::Cart.add                method
+node src/main/kotlin/com/shop/cart/Cart.kt::Cart.MAX_LINES          constant       # companion const val
+node src/main/kotlin/com/shop/cart/Cart.kt::Cart.empty              method         # companion function
+node src/main/kotlin/com/shop/money/Money.kt::Cents                 type
+node src/main/kotlin/com/shop/money/Money.kt::CURRENCY              constant
+node src/main/kotlin/com/shop/money/Money.kt::roundCents            function
+node src/main/kotlin/com/shop/money/Money.kt::Formatter             object
+node src/main/kotlin/com/shop/money/Money.kt::Formatter.format      method
+node src/main/kotlin/com/shop/money/Money.kt::Money.plus            method
+node src/main/kotlin/com/shop/app/Main.kt::VERSION                  constant       # top-level val
+node src/main/kotlin/com/shop/app/Main.kt::runs                     variable       # top-level var
+node src/main/kotlin/com/shop/app/Main.kt::main                     function
+nonode src/main/kotlin/com/shop/app/Main.kt::main.cart              # locals are not nodes
+nonode src/main/kotlin/com/shop/app/Main.kt::cart
+
+# visibility and KDoc
+field src/main/kotlin/com/shop/cart/Cart.kt::Cart.lines exported false
+field src/main/kotlin/com/shop/cart/Cart.kt::Cart.checkout exported false     # internal
+field src/main/kotlin/com/shop/app/Main.kt::report exported false              # private
+field src/main/kotlin/com/shop/cart/Model.kt::Line exported true               # private constructor parameter does not hide the class
+field src/main/kotlin/com/shop/cart/Model.kt::Line.qty exported false
+field src/main/kotlin/com/shop/cart/Cart.kt::Cart doc true
+field src/main/kotlin/com/shop/cart/Cart.kt::Cart.add doc true
+field src/main/kotlin/com/shop/cart/Cart.kt::Cart.size doc false
+field src/main/kotlin/com/shop/money/Money.kt::roundCents doc true
+field src/main/kotlin/com/shop/cart/Model.kt::Sizer doc true
+field src/main/kotlin/com/shop/cart/Model.kt::Base doc false
+
+# imports: class, top-level function (found in another file of the package), alias, wildcard, externals
+edge imports src/main/kotlin/com/shop/cart/Cart.kt src/main/kotlin/com/shop/money/Money.kt resolved
+edge imports src/main/kotlin/com/shop/cart/Model.kt src/main/kotlin/com/shop/money/Money.kt resolved
+edge imports src/main/kotlin/com/shop/app/Main.kt src/main/kotlin/com/shop/money/Money.kt resolved
+edge imports src/main/kotlin/com/shop/app/Main.kt src/main/kotlin/com/shop/cart resolved
+edge imports src/main/kotlin/com/shop/cart/Cart.kt ext:maven/org.jetbrains.kotlinx/kotlinx-coroutines-core external
+edge imports src/main/kotlin/com/shop/app/Main.kt ext:maven/com.squareup.okhttp3/okhttp external
+field ext:maven/com.squareup.okhttp3/okhttp purl "pkg:maven/com.squareup.okhttp3/okhttp"
+edge depends_on . ext:maven/org.jetbrains.kotlinx/kotlinx-coroutines-core manifest
+nonode std:jvm/kotlin.math
+
+# calls and instantiation
+edge calls src/main/kotlin/com/shop/cart/Cart.kt::Cart.add src/main/kotlin/com/shop/cart/Cart.kt::Cart.size local
+edge instantiates src/main/kotlin/com/shop/cart/Cart.kt::Cart.add src/main/kotlin/com/shop/cart/Model.kt::Line scoped      # same package, no import
+edge calls src/main/kotlin/com/shop/cart/Cart.kt::Cart.subtotal src/main/kotlin/com/shop/money/Money.kt::roundCents import
+edge instantiates src/main/kotlin/com/shop/cart/Cart.kt::Cart.subtotal src/main/kotlin/com/shop/money/Money.kt::Money import
+edge calls src/main/kotlin/com/shop/cart/Cart.kt::Cart.checkout src/main/kotlin/com/shop/cart/Cart.kt::Cart.subtotal local
+edge calls src/main/kotlin/com/shop/cart/Cart.kt::Cart.checkout ext:maven/org.jetbrains.kotlinx/kotlinx-coroutines-core external
+edge instantiates src/main/kotlin/com/shop/cart/Cart.kt::Cart.empty src/main/kotlin/com/shop/cart/Cart.kt::Cart local
+edge instantiates src/main/kotlin/com/shop/money/Money.kt::Money.plus src/main/kotlin/com/shop/money/Money.kt::Money local
+edge calls src/main/kotlin/com/shop/app/Main.kt::main src/main/kotlin/com/shop/money/Money.kt::Formatter.format import    # through the alias Fmt
+edge calls src/main/kotlin/com/shop/app/Main.kt::main src/main/kotlin/com/shop/cart/Cart.kt::Cart.empty
+edge calls src/main/kotlin/com/shop/app/Main.kt::main src/main/kotlin/com/shop/cart/Cart.kt::Cart.add
+edge calls src/main/kotlin/com/shop/app/Main.kt::main src/main/kotlin/com/shop/app/Main.kt::report local
+edge calls src/main/kotlin/com/shop/app/Main.kt::main ext:maven/com.squareup.okhttp3/okhttp external
+
+# supertypes
+edge extends src/main/kotlin/com/shop/cart/Cart.kt::Cart src/main/kotlin/com/shop/cart/Model.kt::Base
+edge implements src/main/kotlin/com/shop/cart/Model.kt::Base src/main/kotlin/com/shop/cart/Model.kt::Sizer local

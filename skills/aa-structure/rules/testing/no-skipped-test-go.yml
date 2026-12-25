@@ -1,0 +1,25 @@
+id: no-skipped-test-go
+language: Go
+severity: warning
+message: 'Skipped test.'
+note: 'Fix the test or delete it; if it must stay skipped, link the issue that tracks it.'
+metadata:
+  aa_standard: no-skipped-test
+  standard: 'Committed tests are not skipped; a test that cannot pass is fixed, deleted or tracked in an issue.'
+  rationale: 'Skipped tests silently drop coverage; generated code often skips a failing test instead of fixing the code.'
+  pack: testing
+files:
+  - '**/*_test.go'
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: '^\w+\.(?:Skip|Skipf|SkipNow)$'
+  not:
+    inside:
+      stopBy: end
+      any:
+        - kind: if_statement
+        - kind: expression_switch_statement
+        - kind: type_switch_statement
+        - kind: select_statement

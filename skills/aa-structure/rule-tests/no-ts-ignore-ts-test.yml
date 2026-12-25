@@ -1,0 +1,8 @@
+id: no-ts-ignore-ts
+valid:
+  - "// @ts-expect-error lib types are wrong (#12)\nf();"
+  - "// ts ignore list\nf();"
+invalid:
+  - "// @ts-ignore\nf();"
+  - "/* @ts-ignore */ f();"
+  - "// @ts-nocheck\nf();"

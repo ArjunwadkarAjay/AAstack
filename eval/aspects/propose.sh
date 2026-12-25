@@ -18,7 +18,7 @@
 # in the working tree (the checker's default head). Sizes use tokens ~ characters / 4 of compact JSON;
 # the CodeAtlas-style size adds to each change the `git diff -U3` hunks of the file it names.
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../lib/eval-common.sh
 . "$HERE/../lib/eval-common.sh"
 

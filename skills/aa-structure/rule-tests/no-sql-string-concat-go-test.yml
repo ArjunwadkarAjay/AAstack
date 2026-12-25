@@ -1,0 +1,7 @@
+id: no-sql-string-concat-go
+valid:
+  - "func f() { db.Query(\"SELECT * FROM users WHERE id = $1\", id) }"
+  - "func f() { db.Exec(\"DELETE FROM \" + \"users\") }"
+invalid:
+  - "func f() { db.Query(\"SELECT * FROM users WHERE id = \" + id) }"
+  - "func f() { db.QueryContext(ctx, fmt.Sprintf(\"SELECT * FROM users WHERE name = '%s'\", name)) }"

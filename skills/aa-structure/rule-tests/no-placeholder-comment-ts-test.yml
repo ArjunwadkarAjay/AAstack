@@ -1,0 +1,19 @@
+id: no-placeholder-comment-ts
+valid:
+  - "// Compute the total price.\nconst x = 1;"
+  - "// TODO(#123): retry on 503\nconst x = 1;"
+  - "// TODO: implement retry with backoff (#42)\nconst x = 1;"
+  - "// The rest of the code assumes a sorted list.\nconst x = 1;"
+  - "// spread ...rest into the call\nconst x = 1;"
+  - "/* Methods to be implemented by subclasses. */\nconst x = 1;"
+invalid:
+  - "// ... rest of code\nconst x = 1;"
+  - "// ...existing code...\nconst x = 1;"
+  - "/* ... */\nconst x = 1;"
+  - "// ...\nconst x = 1;"
+  - "// TODO: implement\nconst x = 1;"
+  - "// TODO implement this function\nconst x = 1;"
+  - "// implementation goes here\nconst x = 1;"
+  - "// Add your logic here\nconst x = 1;"
+  - "// rest of the file unchanged\nconst x = 1;"
+  - "// (code omitted for brevity)\nconst x = 1;"

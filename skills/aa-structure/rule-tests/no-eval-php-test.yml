@@ -1,0 +1,8 @@
+id: no-eval-php
+valid:
+  - "<?php $x = json_decode($s);"
+  - "<?php assert($x > 0);"
+invalid:
+  - "<?php eval($code);"
+  - "<?php $f = create_function('$a', 'return $a;');"
+  - "<?php assert('$x > 0');"

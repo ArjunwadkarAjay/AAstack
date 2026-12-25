@@ -1,0 +1,29 @@
+# TEMPLATE: adapt `files` (the layer being protected) and the regex (the layers it may not use).
+# Copy the rule once per boundary, e.g. "application must not import ui".
+id: layer-domain-imports-js
+language: JavaScript
+severity: error
+message: 'Domain code imports the infra or ui layer.'
+note: 'Depend on an interface (port) declared in the domain and implement it in infra; inject it at the composition root.'
+metadata:
+  aa_standard: layer-domain-imports
+  standard: 'Code under src/domain does not import from src/infra or src/ui; dependencies point inwards.'
+  rationale: 'Keeping the domain free of I/O and UI code keeps business rules testable and lets adapters change without touching them.'
+  pack: architecture
+files:
+  - '**/src/domain/**'
+rule:
+  kind: string
+  regex: '(?:^[''"`]|/)(?:infra|ui)(?:/|[''"`]$)'
+  any:
+    - inside:
+        kind: import_statement
+    - inside:
+        kind: export_statement
+    - inside:
+        kind: arguments
+        inside:
+          kind: call_expression
+          has:
+            field: function
+            regex: '^(?:require|import)$'

@@ -1,0 +1,7 @@
+id: no-debugger-ts
+valid:
+  - "const debuggerEnabled = true;"
+  - "log('debugger');"
+invalid:
+  - "debugger;"
+  - "function f() { if (x) debugger; }"

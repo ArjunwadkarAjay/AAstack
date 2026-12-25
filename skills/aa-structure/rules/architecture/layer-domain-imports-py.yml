@@ -1,0 +1,23 @@
+# TEMPLATE: adapt `files` and the module regex to your package layout.
+id: layer-domain-imports-py
+language: Python
+severity: error
+message: 'Domain code imports the infra or ui layer.'
+note: 'Depend on an abstract port (Protocol/ABC) declared in the domain and implement it in infra.'
+metadata:
+  aa_standard: layer-domain-imports
+  standard: 'Code under src/domain does not import from src/infra or src/ui; dependencies point inwards.'
+  rationale: 'Keeping the domain free of I/O and UI code keeps business rules testable and lets adapters change without touching them.'
+  pack: architecture
+files:
+  - '**/domain/**'
+rule:
+  any:
+    - kind: import_from_statement
+      has:
+        field: module_name
+        regex: '(?:^|\.)(?:infra|ui)(?:\.|$)'
+    - kind: import_statement
+      has:
+        field: name
+        regex: '(?:^|\.)(?:infra|ui)(?:\.|\s|$)'

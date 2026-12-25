@@ -1,0 +1,19 @@
+id: no-placeholder-comment-kt
+valid:
+  - "// Compute the total price.\nval x = 1"
+  - "// TODO(#123): retry on 503\nval x = 1"
+  - "// TODO: implement retry with backoff (#42)\nval x = 1"
+  - "// The rest of the code assumes a sorted list.\nval x = 1"
+  - "// spread ...rest into the call\nval x = 1"
+  - "/* Methods to be implemented by subclasses. */\nval x = 1"
+invalid:
+  - "// ... rest of code\nval x = 1"
+  - "// ...existing code...\nval x = 1"
+  - "/* ... */\nval x = 1"
+  - "// ...\nval x = 1"
+  - "// TODO: implement\nval x = 1"
+  - "// TODO implement this function\nval x = 1"
+  - "// implementation goes here\nval x = 1"
+  - "// Add your logic here\nval x = 1"
+  - "// rest of the file unchanged\nval x = 1"
+  - "// (code omitted for brevity)\nval x = 1"

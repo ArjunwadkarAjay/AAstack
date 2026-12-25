@@ -1,0 +1,142 @@
+# AAstack graph pack: C. Format and metadata: see typescript.yml.
+# Header prototypes and `extern` declarations are not nodes; calls resolve to definitions.
+id: aag-c-function
+language: C
+metadata: { aa: def, kind: function }
+rule:
+  kind: function_definition
+  has:
+    field: declarator
+    any:
+      - kind: function_declarator
+        has: { field: declarator, kind: identifier, pattern: $NAME }
+      - kind: pointer_declarator
+        has: { stopBy: end, kind: function_declarator, has: { field: declarator, kind: identifier, pattern: $NAME } }
+---
+id: aag-c-struct
+language: C
+metadata: { aa: def, kind: struct }
+rule:
+  any: [{ kind: struct_specifier }, { kind: union_specifier }]
+  all:
+    - has: { field: name, pattern: $NAME }
+    - has: { field: body, kind: field_declaration_list }
+  not: { inside: { kind: type_definition } }
+---
+id: aag-c-enum
+language: C
+metadata: { aa: def, kind: enum }
+rule:
+  kind: enum_specifier
+  all:
+    - has: { field: name, pattern: $NAME }
+    - has: { field: body, kind: enumerator_list }
+  not: { inside: { kind: type_definition } }
+---
+id: aag-c-typedef-struct
+language: C
+metadata: { aa: def, kind: struct }
+rule:
+  kind: type_definition
+  all:
+    - has: { field: type, any: [{ kind: struct_specifier }, { kind: union_specifier }], has: { field: body, kind: field_declaration_list } }
+    - has: { field: declarator, kind: type_identifier, pattern: $NAME }
+---
+id: aag-c-typedef-enum
+language: C
+metadata: { aa: def, kind: enum }
+rule:
+  kind: type_definition
+  all:
+    - has: { field: type, kind: enum_specifier, has: { field: body, kind: enumerator_list } }
+    - has: { field: declarator, kind: type_identifier, pattern: $NAME }
+---
+id: aag-c-typedef
+language: C
+metadata: { aa: def, kind: type }
+rule:
+  kind: type_definition
+  has:
+    field: declarator
+    any:
+      - { kind: type_identifier, pattern: $NAME }
+      - { has: { stopBy: end, kind: type_identifier, pattern: $NAME } }
+---
+id: aag-c-enumerator
+language: C
+metadata: { aa: def, kind: constant }
+rule: { kind: enumerator, has: { field: name, pattern: $NAME } }
+---
+id: aag-c-field
+language: C
+metadata: { aa: def, kind: field }
+rule:
+  kind: field_identifier
+  pattern: $NAME
+  inside: { kind: field_declaration, stopBy: end }
+  not: { inside: { kind: parameter_list, stopBy: end } }
+---
+id: aag-c-global
+language: C
+metadata: { aa: def, kind: variable }
+rule:
+  kind: declaration
+  has: { stopBy: end, kind: identifier, pattern: $NAME }
+  all:
+    - not: { inside: { kind: compound_statement, stopBy: end } }
+    - not: { has: { kind: storage_class_specifier, regex: '^extern$' } }
+    - not: { has: { stopBy: end, kind: function_declarator, has: { field: declarator, kind: identifier } } }
+---
+id: aag-c-global-const
+language: C
+metadata: { aa: def, kind: constant }
+rule:
+  kind: declaration
+  has: { stopBy: end, kind: identifier, pattern: $NAME }
+  all:
+    - has: { kind: type_qualifier, regex: '^const$' }
+    - not: { inside: { kind: compound_statement, stopBy: end } }
+    - not: { has: { kind: storage_class_specifier, regex: '^extern$' } }
+    - not: { has: { stopBy: end, kind: function_declarator, has: { field: declarator, kind: identifier } } }
+---
+# Macro names (the name node only: preproc nodes end on the next line). Header guards have no value.
+id: aag-c-macro-const
+language: C
+metadata: { aa: def, kind: constant }
+rule:
+  kind: identifier
+  pattern: $NAME
+  inside: { field: name, kind: preproc_def, has: { field: value, kind: preproc_arg } }
+---
+id: aag-c-macro-function
+language: C
+metadata: { aa: def, kind: function }
+rule:
+  kind: identifier
+  pattern: $NAME
+  inside: { field: name, kind: preproc_function_def }
+---
+id: aag-c-include
+language: C
+metadata: { aa: import }
+rule: { kind: preproc_include, has: { field: path, kind: string_literal, pattern: $SRC } }
+---
+id: aag-c-include-system
+language: C
+metadata: { aa: import, form: system }
+rule: { kind: preproc_include, has: { field: path, kind: system_lib_string, pattern: $SRC } }
+---
+id: aag-c-call
+language: C
+metadata: { aa: ref, rel: calls }
+rule: { kind: call_expression, has: { field: function, kind: identifier, pattern: $NAME } }
+---
+id: aag-c-doc
+language: C
+metadata: { aa: doc, style: doc }
+rule: { kind: comment, regex: '^/\*[*!]' }
+---
+id: aag-c-doc-line
+language: C
+metadata: { aa: doc, style: line }
+rule: { kind: comment, regex: '^//[/!]' }

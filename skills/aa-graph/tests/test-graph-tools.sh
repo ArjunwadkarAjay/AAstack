@@ -114,6 +114,10 @@ expect_json "json report, failing" '.ok == false and ([.violations[] | select(.f
 expect "--confidence drops edges of other tiers" 1 "[deny]" "[order]" "!denyExternal" \
   -- c --graph "$T/layers-graph.json" --config "$T/layers.json" --fail-on layers --confidence resolved
 expect "--confidence rejects unknown tiers" 2 "unknown tier" -- c --graph "$T/layers-graph.json" --confidence maybe
+expect "layer globs, allow and external patterns" 1 "[denyExternal] src/app/main.ts (layer app) uses pkg:npm/@aws-sdk/client-s3" \
+  "[deny] src/core/deep/test/util.test.ts (layer tests)" "[allowExternal] src/web/view.ts (layer web) uses pkg:npm/lodash" \
+  "[allow] src/web/view.ts (layer web) depends on src/app/main.ts" "!uses pkg:npm/react" "!depends on src/core/util.ts" \
+  -- c --graph "$T/rules-graph.json" --config "$T/rules.json"
 expect "fan-out limit" 1 "src/domain/order.ts depends on 2 files/modules (limit 1)" -- c --graph "$T/layers-graph.json" --max-fan-out 1 --fail-on fan-out
 expect "fan-in limit" 1 "2 files depend on src/x/a.ts (limit 1)" -- c --graph "$T/cycle-graph.json" --max-fan-in 1 --fail-on fan-in
 expect "unresolved imports under the limit" 0 "unresolved imports: 2 of 6 (33.3%), limit 50%" -- c --graph "$T/layers-graph.json" --max-unresolved 50% --fail-on unresolved
@@ -139,7 +143,7 @@ if command -v curl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
   port=$((18000 + RANDOM % 1000))
   url=$(AA_VIEWER_DIR="$tmp/viewer" bash "$S/graph-serve.sh" --root "$tmp/site" --port "$port" --background 2>"$tmp/serve.err") || true
   case "$url" in
-    "http://127.0.0.1:"*"/.aastack/out/viewer/index.html?graph=/.aastack/out/graph.json&proposals=/docs/proposals/P-0001-coupon.json")
+    "http://127.0.0.1:"*"/.aastack/out/viewer/index.html?graph=/.aastack/out/graph.json&proposals=/docs/proposals/P-0001-coupon.json&reviews=/docs/proposals/P-0001.review.json")
       pass=$((pass + 1)) ;;
     *) bad "graph-serve prints the viewer URL" "$url $(cat "$tmp/serve.err")" ;;
   esac

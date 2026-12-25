@@ -1,0 +1,28 @@
+# C++ fixture (format: tests/lib/expect.jq)
+node src/shape.hpp::Shape                class
+node src/shape.hpp::Shape.area           method
+node src/shape.hpp::Shape.name           field
+node src/circle.hpp::Circle              class
+node src/circle.hpp::Circle.r_           field
+node src/circle.cpp::Circle.Circle       method
+node src/circle.cpp::Circle.area         method
+node src/circle.cpp::Circle.perimeter    method
+node src/circle.cpp::PI                  constant
+node src/circle.cpp::square              function
+node src/main.cpp::main                  function
+nonode src/circle.hpp::Circle.area       # declarations defined out of class are not doubled
+field src/circle.cpp::Circle.area parent "src/circle.hpp::Circle"
+field src/circle.cpp::Circle.perimeter parent "src/circle.hpp::Circle"
+field src/shape.hpp::Shape doc true
+field src/circle.hpp::Circle doc true
+field src/circle.cpp::Circle.area doc true
+field src/circle.cpp::square doc false
+edge imports src/circle.hpp src/shape.hpp resolved
+edge imports src/circle.cpp src/circle.hpp resolved
+edge imports src/main.cpp src/circle.hpp resolved
+edge extends src/circle.hpp::Circle src/shape.hpp::Shape
+edge calls src/circle.cpp::Circle.area src/circle.cpp::square local
+edge instantiates src/main.cpp::main src/circle.hpp::Circle import
+edge calls src/main.cpp::main src/circle.cpp::Circle.perimeter unique
+edge calls src/main.cpp::main src/circle.cpp::Circle.area ambiguous
+# KNOWN GAP: access sections (private:) are not applied, so Circle.r_ reads as exported.

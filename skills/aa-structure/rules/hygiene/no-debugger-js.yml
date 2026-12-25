@@ -1,0 +1,11 @@
+id: no-debugger-js
+language: JavaScript
+severity: error
+message: 'Remove the debugger statement.'
+metadata:
+  aa_standard: no-debugger
+  standard: 'Committed code contains no debugger statements or breakpoints.'
+  rationale: 'A debugger statement pauses execution wherever developer tools are open and is always a leftover from a debugging session.'
+  pack: hygiene
+rule:
+  kind: debugger_statement

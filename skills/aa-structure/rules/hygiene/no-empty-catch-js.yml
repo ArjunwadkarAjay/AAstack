@@ -1,0 +1,15 @@
+id: no-empty-catch-js
+language: JavaScript
+severity: error
+message: 'Empty catch block swallows the error.'
+note: 'Handle the error, rethrow it or log it. If ignoring it is intended, say why in a comment inside the block.'
+metadata:
+  aa_standard: no-empty-catch
+  standard: 'Errors are never silently swallowed: a catch block handles, rethrows or logs the error, or holds a comment that says why it is ignored.'
+  rationale: 'Swallowed errors hide failures and make bugs hard to find; generated code often adds an empty catch to make an error go away.'
+  pack: hygiene
+rule:
+  kind: catch_clause
+  has:
+    field: body
+    regex: '^\{\s*\}$'

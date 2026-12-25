@@ -26,7 +26,7 @@
 # Exit status: 0 ok; 1 not found, no path or error; 2 ambiguous name (the candidates are printed).
 set -eo pipefail
 HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-SKILL=$(cd "$HERE/.." && pwd)
+SKILL=$(cd -P "$HERE/.." && pwd)
 # shellcheck source=../../../lib/common.sh
 . "$HERE/../../../lib/common.sh"
 

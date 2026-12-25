@@ -1,0 +1,9 @@
+id: no-empty-catch-py
+valid:
+  - "try:\n    f()\nexcept ValueError as e:\n    log.warning('bad value %s', e)"
+  - "try:\n    f()\nexcept KeyError:  # a missing key means no override\n    pass"
+  - "try:\n    f()\nexcept KeyError:\n    # optional\n    pass"
+invalid:
+  - "try:\n    f()\nexcept ValueError:\n    pass"
+  - "try:\n    f()\nexcept Exception:\n    ..."
+  - "try:\n    f()\nexcept:\n    pass"

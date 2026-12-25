@@ -1,22 +1,56 @@
 {
   "format": "aastack.eval-expected/v1",
-  "note": "Advisory ids and fixed versions recalled from the public GitHub Advisory Database; every entry is marked to_verify. Check them against https://github.com/advisories (or osv.dev) before using the score.",
+  "note": "Advisory ids, aliases and fixed versions checked against the OSV records (osv-vulnerabilities bucket) on 2026-12-25. The list is not claimed to be every advisory for these versions: a scanner finding more is not penalised for them unless they are added here.",
   "findings": [
     {
-      "package": "lodash", "ecosystem": "npm", "purl": "pkg:npm/lodash@4.17.15", "direct": true,
+      "package": "lodash",
+      "ecosystem": "npm",
+      "purl": "pkg:npm/lodash@4.17.15",
+      "direct": true,
       "advisories": [
-        { "id": "GHSA-p6mc-m468-83gw", "aliases": ["CVE-2020-8203"], "summary": "Prototype pollution in zipObjectDeep", "fixed": "4.17.19", "to_verify": true },
-        { "id": "GHSA-35jh-r3h4-6jhm", "aliases": ["CVE-2021-23337"], "summary": "Command injection via template", "fixed": "4.17.21", "to_verify": true },
-        { "id": "GHSA-29mw-wpgm-hmr9", "aliases": ["CVE-2020-28500"], "summary": "ReDoS in toNumber, trim and trimEnd", "fixed": "4.17.21", "to_verify": true }
+        {
+          "id": "GHSA-p6mc-m468-83gw",
+          "aliases": [
+            "CVE-2020-8203"
+          ],
+          "summary": "Prototype pollution in zipObjectDeep",
+          "fixed": "4.17.19"
+        },
+        {
+          "id": "GHSA-35jh-r3h4-6jhm",
+          "aliases": [
+            "CVE-2021-23337"
+          ],
+          "summary": "Command injection via template",
+          "fixed": "4.17.21"
+        },
+        {
+          "id": "GHSA-29mw-wpgm-hmr9",
+          "aliases": [
+            "CVE-2020-28500"
+          ],
+          "summary": "ReDoS in toNumber, trim and trimEnd",
+          "fixed": "4.17.21"
+        }
       ],
-      "min_fixed_all": "4.17.21", "to_verify": true
+      "min_fixed_all": "4.17.21"
     },
     {
-      "package": "minimist", "ecosystem": "npm", "purl": "pkg:npm/minimist@1.2.5", "direct": true,
+      "package": "minimist",
+      "ecosystem": "npm",
+      "purl": "pkg:npm/minimist@1.2.5",
+      "direct": true,
       "advisories": [
-        { "id": "GHSA-xvch-5gv4-984h", "aliases": ["CVE-2021-44906"], "summary": "Prototype pollution", "fixed": "1.2.6", "to_verify": true }
+        {
+          "id": "GHSA-xvch-5gv4-984h",
+          "aliases": [
+            "CVE-2021-44906"
+          ],
+          "summary": "Prototype pollution",
+          "fixed": "1.2.6"
+        }
       ],
-      "min_fixed_all": "1.2.6", "to_verify": true
+      "min_fixed_all": "1.2.6"
     }
   ]
 }

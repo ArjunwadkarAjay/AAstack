@@ -1,0 +1,8 @@
+id: no-skipped-test-py
+valid:
+  - "@pytest.mark.skipif(sys.platform == 'win32', reason='posix only')\ndef test_a(): pass"
+  - "@pytest.mark.parametrize('x', [1])\ndef test_a(x): pass"
+invalid:
+  - "@pytest.mark.skip\ndef test_a(): pass"
+  - "@pytest.mark.skip(reason='flaky')\ndef test_a(): pass"
+  - "@unittest.skip('later')\ndef test_a(self): pass"

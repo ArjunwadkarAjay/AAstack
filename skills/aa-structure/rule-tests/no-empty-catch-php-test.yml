@@ -1,0 +1,7 @@
+id: no-empty-catch-php
+valid:
+  - "<?php try { f(); } catch (Exception $e) { error_log($e->getMessage()); }"
+  - "<?php try { f(); } catch (Exception $e) { /* optional cache */ }"
+invalid:
+  - "<?php try { f(); } catch (Exception $e) { }"
+  - "<?php try { f(); } catch (TypeError | ValueError $e) {}"

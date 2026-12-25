@@ -1,0 +1,7 @@
+id: no-skipped-test-java
+valid:
+  - "class T { @Test void a() {} }"
+  - "class T { @JsonIgnore String a; }"
+invalid:
+  - "class T { @Disabled @Test void a() {} }"
+  - "class T { @Ignore(\"flaky\") @Test void a() {} }"

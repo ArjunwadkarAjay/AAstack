@@ -1,0 +1,31 @@
+# Lua fixture (format: tests/lib/expect.jq)
+node app/util.lua::M                     type      # implicit: the module table holds its functions
+node app/util.lua::M.trim                method
+node app/util.lua::M.split               method
+node app/cart.lua::Cart                  type
+node app/cart.lua::Cart.new              method
+node app/cart.lua::Cart.add              method
+node app/cart.lua::Cart.size             method
+node app/cart.lua::DEFAULT_QTY           constant
+node app/cart.lua::encode                function
+node bin/main.lua::run                   function
+nonode app/cart.lua::util                # require aliases are imports, not variables
+nonode app/cart.lua::Cart.n              # locals are not nodes
+field app/cart.lua::encode exported false
+field app/cart.lua::Cart.add exported true
+field app/util.lua::M.trim doc true
+field app/cart.lua::Cart.new doc true
+field app/cart.lua::Cart.size doc false
+edge imports app/cart.lua app/util.lua resolved
+edge imports bin/main.lua app/cart.lua resolved
+edge imports app/cart.lua ext:luarocks/cjson external
+field ext:luarocks/cjson purl "pkg:luarocks/cjson"
+edge calls app/util.lua::M.split app/util.lua::M.trim unique
+edge calls app/cart.lua::Cart.dump app/cart.lua::encode local
+edge calls app/cart.lua::encode ext:luarocks/cjson external
+edge calls bin/main.lua bin/main.lua::run local
+edge calls bin/main.lua::run app/cart.lua::Cart.add unique
+# KNOWN GAP: members of a required module table (util.trim, Cart.new) are not found through the
+# import, because lookup_in_target searches only top-level names of the target file.
+# edge calls app/cart.lua::Cart.add app/util.lua::M.trim import
+edge calls app/cart.lua::Cart.add app/cart.lua::Cart.size local

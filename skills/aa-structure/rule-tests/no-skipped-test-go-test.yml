@@ -1,0 +1,7 @@
+id: no-skipped-test-go
+valid:
+  - "func TestA(t *testing.T) { if testing.Short() { t.Skip(\"slow\") } }"
+  - "func TestA(t *testing.T) { t.Run(\"x\", f) }"
+invalid:
+  - "func TestA(t *testing.T) { t.Skip(\"broken\") }"
+  - "func TestA(t *testing.T) { t.SkipNow() }"

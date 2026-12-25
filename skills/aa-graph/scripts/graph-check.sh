@@ -28,7 +28,7 @@
 # Exit status: 0 no failing violation; 1 failing violations; 2 the check could not run (arguments, config, graph).
 set -eo pipefail
 HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-SKILL=$(cd "$HERE/.." && pwd)
+SKILL=$(cd -P "$HERE/.." && pwd)
 # shellcheck source=../../../lib/common.sh
 . "$HERE/../../../lib/common.sh"
 

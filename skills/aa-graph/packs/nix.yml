@@ -1,0 +1,49 @@
+# AAstack graph pack: Nix. Format and metadata: see typescript.yml.
+# let/attrset bindings -> variable (function when bound to a lambda); `import ./x.nix` and
+# callPackage ./x.nix -> imports; applications of a bound name -> calls.
+# Note: graph-build.sh does not scan Nix files yet (see the source filter after lang.tsv).
+id: aag-nix-function
+language: Nix
+metadata: { aa: def, kind: function }
+rule:
+  kind: binding
+  all:
+    - has: { field: attrpath, has: { kind: identifier, nthChild: 1, pattern: $NAME } }
+    - has: { field: expression, kind: function_expression }
+---
+id: aag-nix-binding
+language: Nix
+metadata: { aa: def, kind: variable }
+rule:
+  kind: binding
+  has: { field: attrpath, has: { kind: identifier, nthChild: 1, pattern: $NAME } }
+  not: { has: { field: expression, kind: function_expression } }
+  inside: { kind: binding_set, inside: { any: [{ kind: let_expression }, { kind: attrset_expression, not: { inside: { kind: apply_expression } } }, { kind: rec_attrset_expression }] } }
+---
+id: aag-nix-import
+language: Nix
+metadata: { aa: import, form: module }
+rule:
+  kind: path_expression
+  pattern: $SRC
+  inside:
+    field: argument
+    kind: apply_expression
+    has:
+      field: function
+      any:
+        - { kind: variable_expression, regex: '^import$' }
+        - { kind: select_expression, regex: '\.callPackage$' }
+        - { kind: variable_expression, regex: '^callPackage$' }
+---
+id: aag-nix-call
+language: Nix
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: apply_expression
+  has: { field: function, kind: variable_expression, has: { kind: identifier, pattern: $NAME, not: { regex: '^(import|builtins|throw|abort|toString|map|isNull|baseNameOf|derivation)$' } } }
+---
+id: aag-nix-doc
+language: Nix
+metadata: { aa: doc, style: line }
+rule: { kind: comment, regex: '^(#|/\*\*)' }

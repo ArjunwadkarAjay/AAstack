@@ -14,7 +14,7 @@
 # Park–Miller LCG, reproducible) plus the paired B−A difference; a per-repository breakdown.
 # Works before scoring too (resolve columns stay empty, cost/time are still compared).
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../lib/eval-common.sh
 . "$HERE/../lib/eval-common.sh"
 

@@ -18,7 +18,7 @@
 # covers and new edges that no change plans are listed as unplanned. Score = done / checkable changes.
 set -eo pipefail
 HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-SKILL=$(cd "$HERE/.." && pwd)
+SKILL=$(cd -P "$HERE/.." && pwd)
 GRAPH_SCRIPTS=$(cd "$SKILL/../aa-graph/scripts" && pwd)
 # shellcheck source=../../../lib/common.sh
 . "$HERE/../../../lib/common.sh"

@@ -1,0 +1,132 @@
+# AAstack graph pack: Solidity. Format and metadata: see typescript.yml.
+# contract/interface/library are class-like; functions, modifiers and events are their members;
+# state variables are fields (constants when `constant` or `immutable`).
+id: aag-sol-contract
+language: Solidity
+metadata: { aa: def, kind: contract }
+rule: { kind: contract_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-sol-interface
+language: Solidity
+metadata: { aa: def, kind: interface }
+rule: { kind: interface_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-sol-library
+language: Solidity
+metadata: { aa: def, kind: library }
+rule: { kind: library_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-sol-function
+language: Solidity
+metadata: { aa: def, kind: function }
+rule: { kind: function_definition, has: { field: name, pattern: $NAME } }
+---
+id: aag-sol-modifier
+language: Solidity
+metadata: { aa: def, kind: function }
+rule: { kind: modifier_definition, has: { field: name, pattern: $NAME } }
+---
+id: aag-sol-event
+language: Solidity
+metadata: { aa: def, kind: function }
+rule: { kind: event_definition, has: { field: name, pattern: $NAME } }
+---
+id: aag-sol-error
+language: Solidity
+metadata: { aa: def, kind: type }
+rule: { kind: error_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-sol-state-variable
+language: Solidity
+metadata: { aa: def, kind: field }
+rule: { kind: state_variable_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-sol-constant
+language: Solidity
+metadata: { aa: def, kind: constant }
+rule:
+  any:
+    - { kind: state_variable_declaration, regex: '\b(constant|immutable)\b', has: { field: name, pattern: $NAME } }
+    - { kind: constant_variable_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-sol-struct
+language: Solidity
+metadata: { aa: def, kind: struct }
+rule: { kind: struct_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-sol-struct-member
+language: Solidity
+metadata: { aa: def, kind: field }
+rule: { kind: struct_member, has: { field: name, pattern: $NAME } }
+---
+id: aag-sol-enum
+language: Solidity
+metadata: { aa: def, kind: enum }
+rule: { kind: enum_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-sol-enum-value
+language: Solidity
+metadata: { aa: def, kind: constant }
+rule: { kind: enum_value, pattern: $NAME }
+---
+id: aag-sol-base
+language: Solidity
+metadata: { aa: base, rel: extends }
+rule:
+  kind: inheritance_specifier
+  has: { field: ancestor, has: { kind: identifier, pattern: $NAME } }
+---
+id: aag-sol-import
+language: Solidity
+metadata: { aa: import, form: module }
+rule:
+  kind: import_directive
+  has: { field: source, pattern: $SRC }
+  not: { has: { field: import_name, kind: identifier } }
+---
+id: aag-sol-import-name
+language: Solidity
+metadata: { aa: import }
+rule:
+  kind: identifier
+  pattern: $NAME
+  inside: { field: import_name, kind: import_directive, has: { field: source, pattern: $SRC } }
+---
+id: aag-sol-call
+language: Solidity
+metadata: { aa: ref, rel: calls }
+rule: { kind: call_expression, has: { field: function, has: { kind: identifier, pattern: $NAME } } }
+---
+id: aag-sol-member-call
+language: Solidity
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  has:
+    field: function
+    has: { kind: member_expression, all: [{ has: { field: object, pattern: $RECV } }, { has: { field: property, pattern: $NAME } }] }
+---
+id: aag-sol-new
+language: Solidity
+metadata: { aa: ref, rel: instantiates }
+rule: { kind: new_expression, has: { field: name, has: { kind: user_defined_type, has: { kind: identifier, pattern: $NAME } } } }
+---
+id: aag-sol-emit
+language: Solidity
+metadata: { aa: ref, rel: calls }
+rule: { kind: emit_statement, has: { field: name, has: { kind: identifier, pattern: $NAME } } }
+---
+id: aag-sol-modifier-use
+language: Solidity
+metadata: { aa: ref, rel: calls }
+rule: { kind: modifier_invocation, has: { kind: identifier, nthChild: 1, pattern: $NAME } }
+---
+id: aag-sol-doc
+language: Solidity
+metadata: { aa: doc, style: doc }
+rule: { kind: comment, regex: '^/\*\*' }
+---
+id: aag-sol-doc-line
+language: Solidity
+metadata: { aa: doc, style: line }
+rule: { kind: comment, regex: '^///' }

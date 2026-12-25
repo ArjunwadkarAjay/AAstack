@@ -22,7 +22,7 @@
 # plus a name match. Reports Acc@k = share of instances whose gold set is entirely inside the top k
 # (files: k = 1, 5, 10; functions: k = 5, 10), plus the looser "any gold in top k" in the JSON.
 set -eo pipefail
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../lib/eval-common.sh
 . "$HERE/../lib/eval-common.sh"
 L="$HERE/lib"

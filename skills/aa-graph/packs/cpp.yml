@@ -1,0 +1,245 @@
+# AAstack graph pack: C++. Format and metadata: see typescript.yml.
+# Out-of-class definitions `T::m` become methods of T via $RECV; namespaces are not nodes
+# (members of a namespace stay top-level in their file).
+id: aag-cpp-function
+language: Cpp
+metadata: { aa: def, kind: function }
+rule:
+  kind: function_definition
+  has:
+    field: declarator
+    any:
+      - kind: function_declarator
+        has: { field: declarator, any: [{ kind: identifier }, { kind: field_identifier }, { kind: operator_name }], pattern: $NAME }
+      - kind: pointer_declarator
+        has: { stopBy: end, kind: function_declarator, has: { field: declarator, any: [{ kind: identifier }, { kind: field_identifier }], pattern: $NAME } }
+      - kind: reference_declarator
+        has: { stopBy: end, kind: function_declarator, has: { field: declarator, any: [{ kind: identifier }, { kind: field_identifier }], pattern: $NAME } }
+---
+id: aag-cpp-destructor
+language: Cpp
+metadata: { aa: def, kind: method }
+rule:
+  kind: function_definition
+  has: { field: declarator, kind: function_declarator, has: { field: declarator, kind: destructor_name, pattern: $NAME } }
+---
+# double Circle::perimeter() const { ... }  -> method perimeter of Circle
+id: aag-cpp-method-out-of-class
+language: Cpp
+metadata: { aa: def, kind: method }
+rule:
+  kind: function_definition
+  has:
+    field: declarator
+    any:
+      - { kind: function_declarator }
+      - { kind: pointer_declarator, has: { field: declarator, kind: function_declarator } }
+      - { kind: reference_declarator, has: { kind: function_declarator } }
+    has:
+      stopBy: end
+      kind: qualified_identifier
+      inside: { kind: function_declarator, field: declarator }
+      all:
+        - has: { field: scope, pattern: $RECV }
+        - has: { field: name, any: [{ kind: identifier }, { kind: destructor_name }, { kind: operator_name }], pattern: $NAME }
+---
+# Pure virtual methods: virtual double area() const = 0;  (other in-class declarations are skipped:
+# their out-of-class definitions become the method nodes, so methods are not doubled)
+id: aag-cpp-method-decl
+language: Cpp
+metadata: { aa: def, kind: method }
+rule:
+  kind: field_declaration
+  all:
+    - has: { field: declarator, kind: function_declarator, has: { field: declarator, kind: field_identifier, pattern: $NAME } }
+    - has: { field: default_value, kind: number_literal, regex: '^0$' }
+---
+id: aag-cpp-field
+language: Cpp
+metadata: { aa: def, kind: field }
+rule:
+  kind: field_declaration
+  has:
+    field: declarator
+    any:
+      - { kind: field_identifier, pattern: $NAME }
+      - { kind: pointer_declarator, has: { field: declarator, kind: field_identifier, pattern: $NAME } }
+      - { kind: reference_declarator, has: { kind: field_identifier, pattern: $NAME } }
+      - { kind: array_declarator, has: { field: declarator, kind: field_identifier, pattern: $NAME } }
+      - { kind: init_declarator, has: { field: declarator, kind: field_identifier, pattern: $NAME } }
+---
+id: aag-cpp-class
+language: Cpp
+metadata: { aa: def, kind: class }
+rule:
+  kind: class_specifier
+  all: [{ has: { field: name, pattern: $NAME } }, { has: { field: body, kind: field_declaration_list } }]
+---
+id: aag-cpp-struct
+language: Cpp
+metadata: { aa: def, kind: struct }
+rule:
+  any: [{ kind: struct_specifier }, { kind: union_specifier }]
+  all: [{ has: { field: name, pattern: $NAME } }, { has: { field: body, kind: field_declaration_list } }]
+  not: { inside: { kind: type_definition } }
+---
+id: aag-cpp-typedef-struct
+language: Cpp
+metadata: { aa: def, kind: struct }
+rule:
+  kind: type_definition
+  all:
+    - has: { field: type, any: [{ kind: struct_specifier }, { kind: union_specifier }], has: { field: body, kind: field_declaration_list } }
+    - has: { field: declarator, kind: type_identifier, pattern: $NAME }
+---
+id: aag-cpp-enum
+language: Cpp
+metadata: { aa: def, kind: enum }
+rule:
+  kind: enum_specifier
+  all: [{ has: { field: name, pattern: $NAME } }, { has: { field: body, kind: enumerator_list } }]
+---
+id: aag-cpp-enumerator
+language: Cpp
+metadata: { aa: def, kind: constant }
+rule: { kind: enumerator, has: { field: name, pattern: $NAME } }
+---
+id: aag-cpp-typedef
+language: Cpp
+metadata: { aa: def, kind: type }
+rule:
+  kind: type_definition
+  has:
+    field: declarator
+    any:
+      - { kind: type_identifier, pattern: $NAME }
+      - { has: { stopBy: end, kind: type_identifier, pattern: $NAME } }
+---
+id: aag-cpp-using-alias
+language: Cpp
+metadata: { aa: def, kind: type }
+rule: { kind: alias_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-cpp-global
+language: Cpp
+metadata: { aa: def, kind: variable }
+rule:
+  kind: declaration
+  has: { stopBy: end, kind: identifier, pattern: $NAME }
+  all:
+    - not: { inside: { kind: compound_statement, stopBy: end } }
+    - not: { has: { kind: storage_class_specifier, regex: '^extern$' } }
+    - not: { has: { stopBy: end, kind: function_declarator, has: { field: declarator, any: [{ kind: identifier }, { kind: qualified_identifier }] } } }
+---
+id: aag-cpp-global-const
+language: Cpp
+metadata: { aa: def, kind: constant }
+rule:
+  kind: declaration
+  has: { stopBy: end, kind: identifier, pattern: $NAME }
+  all:
+    - has: { kind: type_qualifier, regex: '^(const|constexpr|constinit)$' }
+    - not: { inside: { kind: compound_statement, stopBy: end } }
+    - not: { has: { stopBy: end, kind: function_declarator, has: { field: declarator, any: [{ kind: identifier }, { kind: qualified_identifier }] } } }
+---
+id: aag-cpp-macro-const
+language: Cpp
+metadata: { aa: def, kind: constant }
+rule:
+  kind: identifier
+  pattern: $NAME
+  inside: { field: name, kind: preproc_def, has: { field: value, kind: preproc_arg } }
+---
+id: aag-cpp-macro-function
+language: Cpp
+metadata: { aa: def, kind: function }
+rule:
+  kind: identifier
+  pattern: $NAME
+  inside: { field: name, kind: preproc_function_def }
+---
+id: aag-cpp-base
+language: Cpp
+metadata: { aa: base, rel: extends }
+rule:
+  any: [{ kind: type_identifier }, { kind: qualified_identifier }, { kind: template_type }]
+  pattern: $NAME
+  inside: { kind: base_class_clause }
+---
+id: aag-cpp-include
+language: Cpp
+metadata: { aa: import }
+rule: { kind: preproc_include, has: { field: path, kind: string_literal, pattern: $SRC } }
+---
+id: aag-cpp-include-system
+language: Cpp
+metadata: { aa: import, form: system }
+rule: { kind: preproc_include, has: { field: path, kind: system_lib_string, pattern: $SRC } }
+---
+id: aag-cpp-call
+language: Cpp
+metadata: { aa: ref, rel: calls }
+rule: { kind: call_expression, has: { field: function, kind: identifier, pattern: $NAME } }
+---
+# ns::f(x) / Type::make(x) / ns::f<int>(x)
+id: aag-cpp-qualified-call
+language: Cpp
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  has:
+    field: function
+    kind: qualified_identifier
+    all:
+      - has: { field: scope, pattern: $RECV }
+      - has: { field: name, any: [{ kind: identifier, pattern: $NAME }, { kind: template_function, has: { field: name, pattern: $NAME } }] }
+---
+id: aag-cpp-template-call
+language: Cpp
+metadata: { aa: ref, rel: calls }
+rule: { kind: call_expression, has: { field: function, kind: template_function, has: { field: name, pattern: $NAME } } }
+---
+id: aag-cpp-member-call
+language: Cpp
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  has:
+    field: function
+    kind: field_expression
+    all: [{ has: { field: argument, pattern: $RECV } }, { has: { field: field, pattern: $NAME } }]
+---
+id: aag-cpp-new
+language: Cpp
+metadata: { aa: ref, rel: instantiates }
+rule:
+  kind: new_expression
+  has:
+    field: type
+    any:
+      - { kind: type_identifier, pattern: $NAME }
+      - { kind: qualified_identifier, has: { field: name, kind: type_identifier, pattern: $NAME } }
+---
+# Circle c(1.0);  Circle c{1.0};  geo::Circle d{1.0};  (local objects of a class type)
+id: aag-cpp-construct
+language: Cpp
+metadata: { aa: ref, rel: instantiates }
+rule:
+  kind: declaration
+  all:
+    - has:
+        field: type
+        any:
+          - { kind: type_identifier, pattern: $NAME }
+          - { kind: qualified_identifier, has: { field: name, kind: type_identifier, pattern: $NAME } }
+    - has: { field: declarator, kind: init_declarator, has: { field: value, any: [{ kind: argument_list }, { kind: initializer_list }] } }
+---
+id: aag-cpp-doc
+language: Cpp
+metadata: { aa: doc, style: doc }
+rule: { kind: comment, regex: '^/\*[*!]' }
+---
+id: aag-cpp-doc-line
+language: Cpp
+metadata: { aa: doc, style: line }
+rule: { kind: comment, regex: '^//[/!]' }

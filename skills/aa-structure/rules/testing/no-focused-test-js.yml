@@ -1,0 +1,14 @@
+id: no-focused-test-js
+language: JavaScript
+severity: error
+message: 'Focused test (.only / fit / fdescribe) skips the rest of the suite.'
+metadata:
+  aa_standard: no-focused-test
+  standard: 'Committed tests are never focused with .only, fit or fdescribe.'
+  rationale: 'A focused test silently turns every other test in the run into a skip, so CI goes green while running almost nothing.'
+  pack: testing
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: '^(?:(?:describe|it|test|context|suite|specify)(?:\.\w+)*\.only(?:\.each)?|fdescribe|fit|ftest)$'

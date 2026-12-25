@@ -67,3 +67,4 @@ noedge calls src/ui/legacy.js::Legacy src/lib/pricing.ts::quote
 edge instantiates src/ui/legacy.js::helper src/ui/legacy.js::Legacy local
 edge extends src/lib/cart.ts::Cart src/lib/cart.ts::Base local
 edge calls src/lib/cart.ts::LineSchema ext:npm/zod external
+field src/lib/cart.ts::Cart externalBases ["Iterable"]   # generic interface in implements

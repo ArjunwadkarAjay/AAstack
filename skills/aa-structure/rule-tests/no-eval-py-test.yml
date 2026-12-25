@@ -1,0 +1,9 @@
+id: no-eval-py
+valid:
+  - "model.eval()"
+  - "ast.literal_eval(text)"
+  - "evaluate(x)"
+invalid:
+  - "eval(expr)"
+  - "exec(code, {})"
+  - "result = eval(request.args['q'])"

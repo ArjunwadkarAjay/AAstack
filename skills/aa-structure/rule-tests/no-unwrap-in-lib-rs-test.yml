@@ -1,0 +1,9 @@
+id: no-unwrap-in-lib-rs
+valid:
+  - "fn f() -> Result<i32, E> { let v = g()?; Ok(v) }"
+  - "#[cfg(test)]\nmod tests { fn t() { g().unwrap(); } }"
+  - "#[test]\nfn t() { g().unwrap(); }"
+  - "fn f() { g().expect(\"config is validated at startup\"); }"
+invalid:
+  - "fn f() { let v = g().unwrap(); }"
+  - "pub fn parse(s: &str) -> u32 { s.parse().unwrap() }"

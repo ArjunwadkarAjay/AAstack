@@ -1,0 +1,18 @@
+# AAstack graph pack: Css. Format and metadata: see typescript.yml.
+# @import targets are imports; custom properties declared in :root are constants.
+# Note: graph-build.sh does not scan Css files yet (see the source filter after lang.tsv).
+id: aag-css-import
+language: Css
+metadata: { aa: import, form: module }
+rule:
+  kind: import_statement
+  has: { any: [{ kind: string_value }, { kind: call_expression }], pattern: $SRC }
+---
+id: aag-css-custom-property
+language: Css
+metadata: { aa: def, kind: constant }
+rule:
+  kind: property_name
+  regex: '^--'
+  pattern: $NAME
+  inside: { kind: declaration, inside: { kind: block, inside: { kind: rule_set, has: { kind: selectors, regex: '^:root$' } } } }

@@ -9,8 +9,8 @@
 # Exits non-zero when a test fails.
 set -eo pipefail
 
-HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-SKILL=$(cd "$HERE/.." && pwd)
+HERE=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+SKILL=$(cd -P "$HERE/.." && pwd)
 S="$SKILL/scripts"
 FIX="$HERE/fixtures"
 
@@ -79,10 +79,7 @@ done
 run bash "$S/docs-check.sh" --no-such-flag
 expect_rc 2 "unknown flag is a usage error"
 
-# bash 3.2 compatibility: no bash-4-only constructs in the scripts and the library.
-hits=$(grep -n -E '\$\{[A-Za-z_][A-Za-z0-9_]*(,,|\^\^)|declare -A|mapfile|readarray|&>>|sed -i|readlink -f|find [^|]*-printf|xargs -r|grep -[A-Za-z]*P' \
-  "$S"/*.sh "$SKILL"/lib/*.sh "$HERE/run.sh" | grep -v 'hits=' || true)
-if [[ -z "$hits" ]]; then ok "no bash-4-only constructs"; else bad "bash-4-only constructs" "$hits"; fi
+# bash 3.2 compatibility is checked repo-wide by tests/run.sh (portability lint).
 
 # ---------------------------------------------------------------------------------------------
 section "docs-check: good tree"

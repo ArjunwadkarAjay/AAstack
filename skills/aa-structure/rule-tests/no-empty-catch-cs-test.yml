@@ -1,0 +1,7 @@
+id: no-empty-catch-cs
+valid:
+  - "class A { void F() { try { G(); } catch (Exception e) { Log(e); } } }"
+  - "class A { void F() { try { G(); } catch { /* optional cache */ } } }"
+invalid:
+  - "class A { void F() { try { G(); } catch (Exception e) { } } }"
+  - "class A { void F() { try { G(); } catch { } } }"

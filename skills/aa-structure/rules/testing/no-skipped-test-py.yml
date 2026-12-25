@@ -1,0 +1,13 @@
+id: no-skipped-test-py
+language: Python
+severity: warning
+message: 'Skipped test.'
+note: 'Fix the test or delete it; if it must stay skipped, link the issue that tracks it.'
+metadata:
+  aa_standard: no-skipped-test
+  standard: 'Committed tests are not skipped; a test that cannot pass is fixed, deleted or tracked in an issue.'
+  rationale: 'Skipped tests silently drop coverage; generated code often skips a failing test instead of fixing the code.'
+  pack: testing
+rule:
+  kind: decorator
+  regex: '^@(?:pytest\.mark\.skip|unittest\.skip|skip)(?:\(|\s*$)'

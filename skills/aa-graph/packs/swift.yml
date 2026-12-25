@@ -1,0 +1,198 @@
+# AAstack graph pack: Swift.
+#
+# Same format as typescript.yml (see there for the meaning of `metadata`).
+# - `class_declaration` covers class, struct, enum, actor and extension; the keyword decides the kind
+#   (actor is a class). Extensions are not nodes: their methods carry $RECV = the extended type, so
+#   graph.jq attaches them to it, and their conformances are bases of that type.
+# - Properties are fields inside types; at file level `let` is a constant and `var` a variable.
+#   Computed properties inside extensions are left out (they have no owner node here).
+# - `init` is a method named init. Constructor calls look like plain calls (`Money(cents: 1)`), and
+#   graph.jq turns calls to a type into `instantiates`.
+
+# ------------------------------------------------------------------ definitions
+id: aag-swift-class
+language: Swift
+metadata: { aa: def, kind: class }
+rule:
+  kind: class_declaration
+  has: { regex: '^(class|actor)$' }
+  all: [{ has: { field: name, kind: type_identifier, pattern: $NAME } }]
+---
+id: aag-swift-struct
+language: Swift
+metadata: { aa: def, kind: struct }
+rule:
+  kind: class_declaration
+  has: { regex: '^struct$' }
+  all: [{ has: { field: name, kind: type_identifier, pattern: $NAME } }]
+---
+id: aag-swift-enum
+language: Swift
+metadata: { aa: def, kind: enum }
+rule:
+  kind: class_declaration
+  has: { regex: '^enum$' }
+  all: [{ has: { field: name, kind: type_identifier, pattern: $NAME } }]
+---
+id: aag-swift-protocol
+language: Swift
+metadata: { aa: def, kind: protocol }
+rule: { kind: protocol_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-swift-typealias
+language: Swift
+metadata: { aa: def, kind: type }
+rule: { kind: typealias_declaration, has: { field: name, kind: type_identifier, pattern: $NAME } }
+---
+id: aag-swift-function
+language: Swift
+metadata: { aa: def, kind: function }
+rule:
+  kind: function_declaration
+  has: { field: name, kind: simple_identifier, pattern: $NAME }
+  not: { inside: { kind: class_body, inside: { kind: class_declaration, has: { field: name, kind: user_type } } } }
+---
+# extension Money { func plus(..) }  ->  method of Money
+id: aag-swift-extension-method
+language: Swift
+metadata: { aa: def, kind: method }
+rule:
+  kind: function_declaration
+  has: { field: name, kind: simple_identifier, pattern: $NAME }
+  inside:
+    kind: class_body
+    inside: { kind: class_declaration, has: { field: name, kind: user_type, has: { kind: type_identifier, pattern: $RECV } } }
+---
+id: aag-swift-init
+language: Swift
+metadata: { aa: def, kind: method }
+rule:
+  kind: init_declaration
+  has: { regex: '^init$', pattern: $$NAME }
+  not: { inside: { kind: class_body, inside: { kind: class_declaration, has: { field: name, kind: user_type } } } }
+---
+id: aag-swift-extension-init
+language: Swift
+metadata: { aa: def, kind: method }
+rule:
+  kind: init_declaration
+  has: { regex: '^init$', pattern: $$NAME }
+  inside:
+    kind: class_body
+    inside: { kind: class_declaration, has: { field: name, kind: user_type, has: { kind: type_identifier, pattern: $RECV } } }
+---
+id: aag-swift-protocol-method
+language: Swift
+metadata: { aa: def, kind: method }
+rule: { kind: protocol_function_declaration, has: { field: name, kind: simple_identifier, pattern: $NAME } }
+---
+id: aag-swift-protocol-property
+language: Swift
+metadata: { aa: def, kind: field }
+rule:
+  kind: protocol_property_declaration
+  has: { field: name, has: { field: bound_identifier, pattern: $NAME } }
+---
+id: aag-swift-property
+language: Swift
+metadata: { aa: def, kind: field }
+rule:
+  kind: property_declaration
+  has: { field: name, has: { field: bound_identifier, pattern: $NAME } }
+  inside:
+    any: [{ kind: class_body }, { kind: enum_class_body }]
+    inside: { kind: class_declaration, has: { field: name, kind: type_identifier } }
+---
+id: aag-swift-constant
+language: Swift
+metadata: { aa: def, kind: constant }
+rule:
+  kind: property_declaration
+  all:
+    - has: { kind: value_binding_pattern, regex: '^let$' }
+    - has: { field: name, has: { field: bound_identifier, pattern: $NAME } }
+  inside: { kind: source_file }
+---
+id: aag-swift-variable
+language: Swift
+metadata: { aa: def, kind: variable }
+rule:
+  kind: property_declaration
+  all:
+    - has: { kind: value_binding_pattern, regex: '^var$' }
+    - has: { field: name, has: { field: bound_identifier, pattern: $NAME } }
+  inside: { kind: source_file }
+
+# ------------------------------------------------------------------ base types
+---
+# class Cart: Base, Priced  /  protocol Priced: Equatable   (protocol targets become `implements`)
+id: aag-swift-inherits
+language: Swift
+metadata: { aa: base, rel: extends }
+rule:
+  kind: type_identifier
+  pattern: $NAME
+  inside:
+    kind: user_type
+    inside:
+      kind: inheritance_specifier
+      inside:
+        any:
+          - { kind: class_declaration, has: { field: name, kind: type_identifier } }
+          - { kind: protocol_declaration }
+---
+# extension Money: CustomStringConvertible
+id: aag-swift-extension-conformance
+language: Swift
+metadata: { aa: base, rel: implements }
+rule:
+  kind: type_identifier
+  pattern: $NAME
+  inside:
+    kind: user_type
+    inside:
+      kind: inheritance_specifier
+      inside: { kind: class_declaration, has: { field: name, kind: user_type, has: { kind: type_identifier, pattern: $RECV } } }
+
+# ------------------------------------------------------------------ imports
+---
+id: aag-swift-import
+language: Swift
+metadata: { aa: import, form: module }
+rule:
+  kind: import_declaration
+  has: { kind: identifier, pattern: $SRC }
+
+# ------------------------------------------------------------------ references
+---
+# helper(1), Money(cents: 1)
+id: aag-swift-call
+language: Swift
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  has: { kind: simple_identifier, pattern: $NAME }
+---
+# self.total(), cart.add(x), Money.make(1)
+id: aag-swift-member-call
+language: Swift
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  has:
+    kind: navigation_expression
+    all:
+      - has: { field: target, pattern: $RECV }
+      - has: { field: suffix, has: { field: suffix, kind: simple_identifier, pattern: $NAME } }
+
+# ------------------------------------------------------------------ doc comments
+---
+id: aag-swift-doc
+language: Swift
+metadata: { aa: doc, style: doc }
+rule: { kind: comment, regex: '^///' }
+---
+id: aag-swift-doc-block
+language: Swift
+metadata: { aa: doc, style: doc }
+rule: { kind: multiline_comment, regex: '^/\*\*' }

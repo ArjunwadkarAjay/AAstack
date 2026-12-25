@@ -1,0 +1,254 @@
+# AAstack graph pack: Dart.
+#
+# Same format as typescript.yml (see there for the meaning of `metadata`).
+# - Mixins are traits; named extensions are extension nodes (their `on` type is an `extends` base);
+#   methods of unnamed extensions carry $RECV = the extended type.
+# - Constructors are methods: `Cart(..)` is Cart.Cart, `Cart.empty()` is Cart.empty. Getters and setters
+#   are methods. `const` / `final` / `static final` declarations are constants, other fields fields.
+# - Names starting with `_` are library-private (not exported). `this.x()` is a plain call.
+
+# ------------------------------------------------------------------ definitions
+id: aag-dart-class
+language: Dart
+metadata: { aa: def, kind: class }
+rule: { kind: class_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-dart-mixin
+language: Dart
+metadata: { aa: def, kind: trait }
+rule: { kind: mixin_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-dart-extension
+language: Dart
+metadata: { aa: def, kind: extension }
+rule: { kind: extension_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-dart-enum
+language: Dart
+metadata: { aa: def, kind: enum }
+rule: { kind: enum_declaration, has: { field: name, pattern: $NAME } }
+---
+id: aag-dart-typedef
+language: Dart
+metadata: { aa: def, kind: type }
+rule: { kind: type_alias, has: { kind: type_identifier, pattern: $NAME } }
+---
+id: aag-dart-function
+language: Dart
+metadata: { aa: def, kind: function }
+rule:
+  kind: function_declaration
+  has: { field: signature, has: { field: name, pattern: $NAME } }
+---
+# methods, getters, setters with a body
+id: aag-dart-method
+language: Dart
+metadata: { aa: def, kind: method }
+rule:
+  kind: method_declaration
+  has:
+    field: signature
+    has:
+      any: [{ kind: function_signature }, { kind: getter_signature }, { kind: setter_signature }]
+      has: { field: name, pattern: $NAME }
+  not: { inside: { kind: member_declaration, inside: { kind: extension_body, inside: { kind: extension_declaration, not: { has: { field: name, pattern: $_N } } } } } }
+---
+# extension on Cart { int tripled() => .. }   ->  method of Cart
+id: aag-dart-unnamed-extension-method
+language: Dart
+metadata: { aa: def, kind: method }
+rule:
+  kind: method_declaration
+  has:
+    field: signature
+    has:
+      any: [{ kind: function_signature }, { kind: getter_signature }, { kind: setter_signature }]
+      has: { field: name, pattern: $NAME }
+  inside:
+    kind: member_declaration
+    inside:
+      kind: extension_body
+      inside:
+        kind: extension_declaration
+        not: { has: { field: name, pattern: $_N } }
+        has: { field: class, has: { kind: type_identifier, pattern: $RECV } }
+---
+# abstract members: int price();  int get size;
+id: aag-dart-abstract-method
+language: Dart
+metadata: { aa: def, kind: method }
+rule:
+  kind: declaration
+  has:
+    any: [{ kind: function_signature }, { kind: getter_signature }, { kind: setter_signature }]
+    has: { field: name, pattern: $NAME }
+---
+# Cart.empty() / factory Cart.from(..) / const Cart.named(..): the second name
+id: aag-dart-named-constructor
+language: Dart
+metadata: { aa: def, kind: method }
+rule:
+  any:
+    - kind: method_declaration
+      has: { field: signature, has: { kind: constructor_signature, has: { field: name, nthChild: 2, pattern: $NAME } } }
+    - kind: method_declaration
+      has: { field: signature, has: { kind: factory_constructor_signature, has: { field: name, nthChild: 2, pattern: $NAME } } }
+    - kind: declaration
+      has:
+        any: [{ kind: constructor_signature }, { kind: factory_constructor_signature }, { kind: constant_constructor_signature }, { kind: redirecting_factory_constructor_signature }]
+        has: { field: name, nthChild: 2, pattern: $NAME }
+---
+# Cart(this.items): the class name
+id: aag-dart-constructor
+language: Dart
+metadata: { aa: def, kind: method }
+rule:
+  any:
+    - kind: method_declaration
+      has:
+        field: signature
+        has:
+          any: [{ kind: constructor_signature }, { kind: factory_constructor_signature }]
+          has: { field: name, pattern: $NAME }
+          not: { has: { field: name, nthChild: 2 } }
+    - kind: declaration
+      has:
+        any: [{ kind: constructor_signature }, { kind: factory_constructor_signature }, { kind: constant_constructor_signature }, { kind: redirecting_factory_constructor_signature }]
+        has: { field: name, pattern: $NAME }
+        not: { has: { field: name, nthChild: 2 } }
+---
+id: aag-dart-field
+language: Dart
+metadata: { aa: def, kind: field }
+rule:
+  kind: declaration
+  has: { kind: initialized_identifier_list, has: { kind: initialized_identifier, has: { field: name, pattern: $NAME } } }
+---
+id: aag-dart-const-field
+language: Dart
+metadata: { aa: def, kind: constant }
+rule:
+  kind: declaration
+  has: { kind: static_final_declaration_list, has: { kind: static_final_declaration, has: { field: name, pattern: $NAME } } }
+---
+id: aag-dart-top-constant
+language: Dart
+metadata: { aa: def, kind: constant }
+rule:
+  kind: top_level_variable_declaration
+  has: { kind: static_final_declaration_list, has: { kind: static_final_declaration, has: { field: name, pattern: $NAME } } }
+---
+id: aag-dart-top-variable
+language: Dart
+metadata: { aa: def, kind: variable }
+rule:
+  kind: top_level_variable_declaration
+  has: { kind: initialized_identifier_list, has: { kind: initialized_identifier, has: { field: name, pattern: $NAME } } }
+
+# ------------------------------------------------------------------ base types
+---
+id: aag-dart-extends
+language: Dart
+metadata: { aa: base, rel: extends }
+rule:
+  kind: type_identifier
+  pattern: $NAME
+  inside: { kind: type, inside: { kind: superclass, field: type } }
+---
+# class A with Logging / class A implements Priced
+id: aag-dart-mixins-interfaces
+language: Dart
+metadata: { aa: base, rel: implements }
+rule:
+  kind: type_identifier
+  pattern: $NAME
+  inside: { kind: type, inside: { any: [{ kind: mixins }, { kind: interfaces }] } }
+---
+# mixin Logging on Base   /   extension CartTotals on Cart
+id: aag-dart-on
+language: Dart
+metadata: { aa: base, rel: extends }
+rule:
+  kind: type_identifier
+  pattern: $NAME
+  inside:
+    kind: type
+    any:
+      - inside: { kind: mixin_declaration }
+      - inside: { kind: extension_declaration, field: class, has: { field: name, pattern: $_N } }
+
+# ------------------------------------------------------------------ imports
+---
+id: aag-dart-import
+language: Dart
+metadata: { aa: import, form: module }
+rule:
+  kind: import_specification
+  has: { field: uri, has: { kind: uri, has: { kind: string_literal, pattern: $SRC } } }
+  not: { has: { field: alias, pattern: $_A } }
+---
+# import 'package:http/http.dart' as http;
+id: aag-dart-import-as
+language: Dart
+metadata: { aa: import, form: namespace }
+rule:
+  kind: import_specification
+  all:
+    - has: { field: uri, has: { kind: uri, has: { kind: string_literal, pattern: $SRC } } }
+    - has: { field: alias, pattern: $ALIAS }
+---
+# export 'src/money.dart';   part 'cart.g.dart';
+id: aag-dart-export-part
+language: Dart
+metadata: { aa: import, form: module }
+rule:
+  any:
+    - kind: library_export
+      has: { field: uri, has: { kind: uri, has: { kind: string_literal, pattern: $SRC } } }
+    - kind: part_directive
+      has: { field: uri, has: { kind: string_literal, pattern: $SRC } }
+
+# ------------------------------------------------------------------ references
+---
+id: aag-dart-call
+language: Dart
+metadata: { aa: ref, rel: calls }
+rule: { kind: call_expression, has: { field: function, kind: identifier, pattern: $NAME } }
+---
+id: aag-dart-member-call
+language: Dart
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  has:
+    field: function
+    kind: member_expression
+    all: [{ has: { field: object, pattern: $RECV } }, { has: { field: property, pattern: $NAME } }]
+---
+# this.size()
+id: aag-dart-this-call
+language: Dart
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: call_expression
+  has:
+    field: function
+    kind: member_expression
+    regex: '^this\s*\.'
+    has: { field: property, pattern: $NAME }
+    not: { has: { field: object, pattern: $_O } }
+---
+# new Money(1) / const Money(1)
+id: aag-dart-new
+language: Dart
+metadata: { aa: ref, rel: instantiates }
+rule:
+  any: [{ kind: new_expression }, { kind: const_object_expression }]
+  has: { field: type, has: { kind: type_identifier, pattern: $NAME } }
+
+# ------------------------------------------------------------------ doc comments
+---
+id: aag-dart-doc
+language: Dart
+metadata: { aa: doc, style: doc }
+rule: { kind: documentation_comment }

@@ -1,0 +1,30 @@
+id: max-params-py
+language: Python
+severity: warning
+message: 'Function takes more than 5 parameters.'
+note: 'Group related parameters into an options object, a struct or a value type so call sites stay readable.'
+metadata:
+  aa_standard: max-params
+  standard: 'Functions take at most 5 parameters; more parameters are grouped into an options object or struct.'
+  rationale: 'Long positional parameter lists are easy to call in the wrong order and usually mean the function does too much.'
+  pack: hygiene
+rule:
+  kind: parameters
+  any:
+    - all:
+        - has:
+            nthChild:
+              position: 6
+              ofRule:
+                not:
+                  any: [{kind: comment}, {kind: keyword_separator}, {kind: positional_separator}]
+        - not:
+            has:
+              nthChild: 1
+              regex: '^(?:self|cls)$'
+    - has:
+        nthChild:
+          position: 7
+          ofRule:
+            not:
+              any: [{kind: comment}, {kind: keyword_separator}, {kind: positional_separator}]

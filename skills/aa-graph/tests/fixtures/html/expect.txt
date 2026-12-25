@@ -1,0 +1,23 @@
+# Html fixture (format: tests/lib/expect.jq)
+node index.html                 file
+node pages/about.html           file
+node js/app.js::start           function
+edge imports index.html css/app.css resolved          # <link href>
+edge imports index.html js/app.js resolved            # <script src="./...">
+edge imports index.html pages/about.html resolved     # <a href>
+edge imports index.html ext:url/cdn.jsdelivr.net external   # CDN script
+node ext:url/cdn.jsdelivr.net   module
+edge imports pages/about.html css/app.css resolved    # root-relative href
+edge imports pages/about.html js/app.js resolved      # ../ and ?query
+edge imports pages/about.html index.html resolved
+noedge imports index.html img/missing.png             # missing targets are dropped
+nonode img/missing.png
+nonode ext:url/team@example.org                       # mailto: is not a resource
+edge calls js/app.js::start js/app.js::render local
+field js/app.js::start exported true
+field js/app.js::render exported false
+node css/app.css::--brand constant   # :root custom property (Css is scanned)
+# KNOWN GAP: inline <script> and <style> code and DOM ids/classes are not analysed.
+node css/app.css                file
+node js/app.js::render          function
+noedge imports index.html index.html                  # href="#top" is not a link to a file

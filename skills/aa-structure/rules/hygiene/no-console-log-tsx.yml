@@ -1,0 +1,21 @@
+id: no-console-log-tsx
+language: Tsx
+severity: warning
+message: 'Remove console.$METHOD(); log through the project logger.'
+note: 'console.error and console.warn are allowed. Use the project logger so output has levels and can be switched off.'
+metadata:
+  aa_standard: no-console-log
+  standard: 'Application code does not call console.log, console.debug, console.info, console.trace, console.dir or console.table; it logs through the project logger.'
+  rationale: 'Leftover debug output leaks data into logs and browser consoles and is a common sign of unfinished debugging.'
+  pack: hygiene
+ignores:
+  - '**/*.test.*'
+  - '**/*.spec.*'
+  - '**/__tests__/**'
+  - '**/scripts/**'
+  - '**/bin/**'
+rule:
+  pattern: console.$METHOD($$$ARGS)
+constraints:
+  METHOD:
+    regex: '^(?:log|debug|info|trace|dir|table)$'

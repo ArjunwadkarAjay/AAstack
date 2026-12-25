@@ -1,0 +1,9 @@
+id: no-empty-catch-ts
+valid:
+  - "try { f(); } catch (e) { log(e); }"
+  - "try { f(); } catch { /* optional feature: ignore when missing */ }"
+  - "try { f(); } catch (e) { throw new Error('x', { cause: e }); }"
+invalid:
+  - "try { f(); } catch (e) {}"
+  - "try { f(); } catch {\n}"
+  - "try { f(); } catch (e) { } finally { g(); }"

@@ -12,6 +12,17 @@ There are two kinds of measurement:
 2. **Aspect checks.** Deterministic measurements of one part of AAstack each: localization,
    graph-edge precision, rules, the docs drift check, VAPT and proposals. Most of them need no model.
 
+## The pre-registered pilot
+
+[PILOT.md](PILOT.md) is the protocol for the first paid run: recent SWE-rebench tasks (January to May
+2026), validated so every task passes with its own gold patch, both arms, caps, the exact commands,
+and the analysis fixed in advance. Use it rather than the quick start below for anything you report.
+
+- `bin/make-pilot-set.sh` draws a reproducible sample and keeps only tasks whose gold patch passes
+  in their image.
+- `bin/score-images.sh` scores predictions in each task's prebuilt image (SWE-rebench, SWE-bench-Live)
+  without the SWE-bench harness, and writes a report that `evaluate.sh --import-report` reads.
+
 ## Quick start: a pilot of 50 tasks × 2 conditions
 
 ```bash

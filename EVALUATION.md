@@ -16,6 +16,10 @@ to pay for the runs.
 
 ## 0. Summary
 
+> **Pilot 1 is pre-registered in [eval/PILOT.md](eval/PILOT.md):** 50 SWE-rebench tasks from
+> January–May 2026, each checked to pass with its own gold patch in its image, scored offline by
+> `eval/bin/score-images.sh`. It has not been run yet.
+
 | Question | Short answer |
 |---|---|
 | Can AAstack be evaluated on public benchmarks? | Yes. Every aspect has at least one public benchmark or a deterministic oracle (§3). |

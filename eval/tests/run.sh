@@ -4,7 +4,7 @@
 # Usage: eval/tests/run.sh [-v]
 #   -v   show the output of failing commands in full
 #
-# Covers: syntax and --help of every script; the statistics (Wilson, exact McNemar, seeded bootstrap);
+# Covers: syntax and --help of every script; score-images.sh and make-pilot-set.sh with a stub docker; the statistics (Wilson, exact McNemar, seeded bootstrap);
 # compare.sh on a synthetic paired run; collect-predictions.sh and evaluate.sh --import-report on fake
 # results; prepare-task.sh against a local bare repository (history isolation, setup files kept out of
 # git status); run-agent.sh --dry-run with a stub claude (baseline has no --plugin-dir, aastack has);
@@ -381,6 +381,43 @@ if [[ -f "$AH/skills/aa-propose/scripts/propose-check.sh" && -d "$AH/skills/aa-p
 else
   skipped "propose.sh default cases" "aa-propose fixtures or ast-grep missing"
 fi
+
+# ---------------------------------------------------------------- score-images.sh with a stub docker
+# The stub plays the task image: it reads the mounted model patch and prints a pytest -rA summary in
+# which the FAIL_TO_PASS test passes only when the patch contains FIX. XFAIL counts as passing, and
+# a failing test outside both lists does not matter.
+SD="$T/stub-docker"; mkdir -p "$SD"
+cat > "$SD/docker" <<'EOS'
+#!/bin/bash
+case "$1" in
+  info|pull) exit 0 ;;
+  image) exit 0 ;;
+  run)
+    mnt=""; prev=""
+    for a in "$@"; do [ "$prev" = "-v" ] && mnt="${a%%:*}"; prev="$a"; done
+    echo ">>>>> START TEST"
+    if grep -q FIX "$mnt/model.patch" 2>/dev/null; then echo "PASSED tests/test_a.py::test_new"; else echo "FAILED tests/test_a.py::test_new - assert 1 == 2"; fi
+    echo "PASSED tests/test_a.py::test_old[x-y]"
+    echo "XFAIL tests/test_a.py::test_known - reason: upstream bug"
+    echo "FAILED tests/test_a.py::test_flaky - AssertionError"
+    echo ">>>>> END TEST rc=0"; exit 0 ;;
+esac
+exit 0
+EOS
+chmod +x "$SD/docker"
+jq -c -n '{instance_id: "o__r-1", docker_image: "stub:1", base_commit: "abc", test_patch: "diff --git a/tests/test_a.py b/tests/test_a.py\n",
+           FAIL_TO_PASS: ["tests/test_a.py::test_new"], PASS_TO_PASS: ["tests/test_a.py::test_old[x-y]", "tests/test_a.py::test_known"],
+           install_config: {test_cmd: "pytest -rA tests/test_a.py", log_parser: "parse_log_pytest"}, patch: "FIX\n"}' > "$T/si-data.jsonl"
+run "score-images --gold with a stub image" env PATH="$SD:$PATH" bash "$EV/bin/score-images.sh" --data "$T/si-data.jsonl" --gold --out "$T/si-gold.json"
+eq "gold patch is resolved" "$(jq -r '.resolved_ids | join(",")' "$T/si-gold.json" 2>/dev/null)" "o__r-1"
+jq -c -n '{instance_id: "o__r-1", model_patch: "no fix here\n"}' > "$T/si-pred.jsonl"
+run "score-images on a wrong patch" env PATH="$SD:$PATH" bash "$EV/bin/score-images.sh" --data "$T/si-data.jsonl" --predictions "$T/si-pred.jsonl" --out "$T/si-bad.json"
+eq "wrong patch is unresolved, f2p 0/1" "$(jq -r '[.unresolved_ids[0], .per_instance["o__r-1"].detail] | join(" ")' "$T/si-bad.json" 2>/dev/null)" "o__r-1 f2p 0/1, p2p 2/2"
+jq -c -n '{instance_id: "o__r-1", model_patch: ""}' > "$T/si-empty.jsonl"
+run "score-images on an empty patch" env PATH="$SD:$PATH" bash "$EV/bin/score-images.sh" --data "$T/si-data.jsonl" --predictions "$T/si-empty.jsonl" --out "$T/si-empty.json"
+eq "empty patch is reported as such" "$(jq -r '.empty_patch_ids | join(",")' "$T/si-empty.json" 2>/dev/null)" "o__r-1"
+run "make-pilot-set keeps tasks whose gold passes" env PATH="$SD:$PATH" bash "$EV/bin/make-pilot-set.sh" --n 1 --seed 1 --out "$T/pilot.jsonl" "$T/si-data.jsonl"
+eq "pilot set has the task and a validation record" "$(jq -r .instance_id "$T/pilot.jsonl" 2>/dev/null)/$(jq -r .kept "$T/pilot.jsonl.validation.json" 2>/dev/null)" "o__r-1/1"
 
 echo
 printf '%d passed, %d failed, %d skipped\n' "$pass" "$fail" "$skip"

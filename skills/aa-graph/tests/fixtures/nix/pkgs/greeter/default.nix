@@ -1,0 +1,4 @@
+{ }:
+{
+  greet = who: "hi " + who;
+}

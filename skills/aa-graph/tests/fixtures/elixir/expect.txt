@@ -33,4 +33,4 @@ edge calls lib/shop.ex::Shop.checkout lib/shop/cart.ex::Shop.Cart.total unique
 noedge calls lib/shop/pricing.ex::Shop.Pricing.price lib/shop/pricing.ex::Shop.Pricing.price  # def head is not a call
 # `import M` makes the module's functions callable unqualified
 edge calls lib/shop.ex::Shop.checkout lib/shop/pricing.ex::Shop.Pricing.with_tax import
-# KNOWN GAP: defstruct fields are not nodes (keyword names carry a trailing colon).
+node lib/shop/cart.ex::Shop.Cart.items field      # defstruct items: []

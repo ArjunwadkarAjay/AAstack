@@ -62,6 +62,6 @@ edge implements lib/src/cart.dart::Cart lib/src/cart.dart::Logging local
 edge implements lib/src/cart.dart::Cart lib/src/cart.dart::Priced local
 edge extends lib/src/cart.dart::Logging lib/src/cart.dart::Entity local
 edge extends lib/src/cart.dart::CartTotals lib/src/cart.dart::Cart local
-# KNOWN GAP: inherited members are not looked up, so `log(..)` in Cart (from the Logging mixin)
-# and `price()` in the CartTotals extension (a member of Cart) are unresolved.
-# edge calls lib/src/cart.dart::Cart._touch lib/src/cart.dart::Logging.log local
+# inherited members: `log(..)` from the Logging mixin, `price()` from the extension's type
+edge calls lib/src/cart.dart::Cart._touch lib/src/cart.dart::Logging.log scoped
+edge calls lib/src/cart.dart::CartTotals.doubled lib/src/cart.dart::Cart.price scoped

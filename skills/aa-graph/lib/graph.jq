@@ -105,6 +105,9 @@ def manifest_for($f; $eco):
    | group_by([.f, .l, .c, .n]) | map(sort_by(.k | kind_rank) | .[0])) as $rawdefs
 | ($facts | map(select(.t == "doc")) | group_by(.f) | map({key: .[0].f, value: .}) | from_entries) as $docsByFile
 | ($facts | map(select(.t == "export")) | map({key: (.f + "|" + .n), value: true}) | from_entries) as $exportset
+# Access sections (C++ `private:`, Ruby `private` on its own line): file -> [{l, n}] by line.
+| ($facts | map(select(.t == "access" and (.n // "") != "")) | group_by(.f)
+   | map({key: .[0].f, value: (map({l, n}) | sort_by(.l))}) | from_entries) as $accessByFile
 | ($facts | map(select(.t == "ns")) | group_by(.f) | map({key: .[0].f, value: (map(.n) | unique)}) | from_entries) as $nsByFile
 
 | def has_doc($ds; $starts):
@@ -118,8 +121,12 @@ def manifest_for($f; $eco):
         or (.style == "docstring" and .l > $d.l and .l <= ($d.l + 3) and .l <= $d.e
            and (. as $c | last($starts[] | select(. < $c.l)) // -1) == $d.l));
 
+# The access section a member falls in: the last section line between its parent's start and itself.
+def section_access:
+    . as $d | [($accessByFile[$d.f] // [])[] | select(.l > ($d.parentLine // 0) and .l < $d.l) | .n] | last;
 def is_exported:
     (.sig // "") as $s
+    | (if .parentQ != null and (.lang | IN("Cpp","Ruby")) then section_access else null end) as $sec
     | if (.lang | IN("TypeScript","Tsx","JavaScript")) then
         (if .parentQ == null then ($exportset[.f + "|" + .n] // false) or ($s | test("^export\\b"))
          else ($s | test("^(private|protected)\\b|^#") | not) end)
@@ -127,7 +134,10 @@ def is_exported:
       elif .lang == "Go" then (.n | test("^[A-Z]"))
       elif .lang == "Rust" then (($s | test("^pub\\b")) or ((.parentKind // "") == "trait"))
       elif .lang == "CSharp" then (($s | test("\\bpublic\\b")) or ((.parentKind // "") == "interface"))
-      elif .lang == "Ruby" then ($s | test("^(private|protected|private_class_method)\\b") | not)
+      elif .lang == "Ruby" then ($s | test("^(private|protected|private_class_method)\\b") | not) and ($sec // "public") == "public"
+      # C++: members follow the last access section; without one, class members are private, struct members public.
+      elif .lang == "Cpp" and .parentLine != null and ((.parentKind // "") | IN("class","struct")) then
+        ($sec // (if .parentKind == "class" then "private" else "public" end)) == "public"
       elif .lang == "Dart" then (.n | startswith("_") | not)
       # Java: only public API leaves the package; interface members and enum constants are implicitly public.
       elif .lang == "Java" then (($s | test("\\bpublic\\b")) or ((.parentKind // "") | IN("interface"))
@@ -152,8 +162,11 @@ def is_exported:
             else (.stack[-1] // null) end) as $p
          | (if $p == null and ($d.rv // null) != null and ($d.k | IN("function","method")) then
               {parentQ: $d.rv, parentKind: "classlike", q: ($d.rv + "." + $d.n), k: "method", recvParent: true}
+            # a field declared outside its type (Swift extension property) attaches through its receiver
+            elif $p == null and ($d.rv // null) != null and $d.k == "field" then
+              {parentQ: $d.rv, parentKind: "classlike", q: ($d.rv + "." + $d.n), k: "field", recvParent: true}
             elif $p == null then {parentQ: null, parentKind: null, q: $d.n, k: $d.k}
-            else {parentQ: $p.q, parentKind: $p.k, q: ($p.q + "." + $d.n),
+            else {parentQ: $p.q, parentKind: $p.k, parentLine: $p.l, q: ($p.q + "." + $d.n),
                   k: (if $d.k == "function" and ($p.k | IN(classlike_kinds[])) then "method"
                       elif ($d.k | IN("variable","constant")) and ($p.k | IN("function","method")) then "local"
                       else $d.k end)}
@@ -207,7 +220,10 @@ def is_exported:
 
 # Innermost symbol of a file containing a line.
 # Sorted by start (line, column) descending, so the first span containing a position is the innermost.
-| ($defs2 | map({id, kind: .k, path: .f, line: .l, endLine: .e, col: (.c // 0)})
+# Spans come from every definition before ids were merged: a Scala class and its companion object,
+# Haskell equations of one function and overloads share an id but each keeps its own span.
+| ($defs0 | map({id: (.f + "::" + .q), kind: .k, path: .f, line: .l, endLine: .e, col: (.c // 0)})
+   | map(select($byId[.id] != null))
    | group_by(.path) | map({key: .[0].path, value: sort_by([-.line, -.col])}) | from_entries) as $spans
 | def contains_pos($l; $c): .line <= $l and .endLine >= $l and (.line < $l or .col <= $c);
 def enclosing($f; $l; $c):
@@ -496,6 +512,17 @@ def resolve_import($imp):
         else (($membersByFile[$t] // {})[$name] // []) | if length == 1 then . else [] end end
     else [($topByDir[$t] // {})[$name] // [] | .[]] end;
 
+# class id -> the classes it names as bases (extends, with, implements, an extension's `on`), by name.
+($facts | map(select(.t == "base" and (.n // "") != "")
+   | (enclosing_class(.f; .l) // (if (.rv // null) then ($classByName[.rv] // [] | .[0]) else null end)) as $from
+   | select($from != null)
+   | {from: $from, to: ($classByName[.n | split(".")[-1] | split("::")[-1] | sub("<.*$"; "")] // [])})
+   | group_by(.from) | map({key: .[0].from, value: (map(.to[]) | unique)}) | from_entries) as $basesOf
+# A member inherited from a base, one or two levels up (mixins, superclasses, an extension's type).
+| def inherited($cls; $name):
+    [($basesOf[$cls] // [])[] as $b
+     | (($membersOf[$b] // {})[$name] // (($basesOf[$b] // [])[] as $bb | ($membersOf[$bb] // {})[$name]) // empty)]
+    | unique;
 def resolve_ref($r):
     $r.f as $f | ($r.n // "") as $name | ($r.rv // null) as $rv
     | ($importTable[$f] // {}) as $it
@@ -503,7 +530,9 @@ def resolve_ref($r):
     | if $name == "" then {}
       elif $rv != null and ($rv | test("^(this|self|cls|super|@|\\$this|Self|static|parent)$")) then
         (if $cls then [($membersOf[$cls] // {})[$name] // empty] else [] end) as $c
-        | if ($c | length) > 0 then {to: $c, conf: "local"} else {} end
+        | if ($c | length) > 0 then {to: $c, conf: "local"}
+          elif $cls and (inherited($cls; $name) | length) == 1 then {to: inherited($cls; $name), conf: "scoped"}
+          else {} end
       elif $rv != null then
         ($rv | split(".")[0] | sub("^\\$"; "")) as $root
         | ($it[$rv] // $it[$root] // null) as $imp
@@ -545,6 +574,10 @@ def resolve_ref($r):
         | ($it[$name] // null) as $imp
         | if ($own | length) > 0 and ($r.lang | IN("Java","CSharp","Kotlin","Scala","Swift","Cpp","Ruby","Dart","Elixir","Solidity")) then {to: $own, conf: "local"}
           elif ($nested | length) > 0 then {to: $nested, conf: "local"}
+          # a bare call to an inherited member (Dart mixin, Java/Kotlin/C# superclass, extension's type)
+          elif ($own | length) == 0 and $cls and ($r.lang | IN("Java","CSharp","Kotlin","Scala","Swift","Cpp","Ruby","Dart","Solidity","Php"))
+               and (inherited($cls; $name) | length) == 1 and ([($topByFile[$f] // {})[$name] // empty] | length) == 0 then
+            {to: inherited($cls; $name), conf: "scoped"}
           elif ($local | length) > 0 then {to: $local, conf: "local"}
           elif $imp and $imp.ext then {ext: $imp.ext, conf: "external"}
           elif $imp and $imp.to then
@@ -567,7 +600,12 @@ def resolve_ref($r):
       end;
 
 ($facts | map(select(.t == "ref"))) as $refs
-| ($refs | map(. as $r | {r: $r, res: resolve_ref($r), from: enclosing($r.f; $r.l; $r.c // 0)})) as $resolved
+# A bare identifier (form bare: Scala `size` without parentheses) is a call only when it names a
+# method of the enclosing class; anything else (a local, a parameter, a field) is dropped quietly.
+| ($refs | map(. as $r | {r: $r, res: (resolve_ref($r)
+     | if ($r.form // "") != "bare" then .
+       elif .to and (.conf | IN("local","scoped")) and all(.to[]; $byId[.].kind | IN("method","function")) then .
+       else {bare: true} end), from: enclosing($r.f; $r.l; $r.c // 0)})) as $resolved
 | ($resolved | map(. as $x | $x.r as $r | $x.res as $res | $x.from as $from
     | if $res.to then $res.to[] as $to
         | select($to != $from)
@@ -576,7 +614,7 @@ def resolve_ref($r):
       elif $res.ext and ((($res.ext | startswith("std:")) | not) or ($opts.std // false)) then
         {from: $from, to: $res.ext, relation: $r.r, confidence: "external", line: $r.l, member: $r.n}
       else empty end)) as $refEdges
-| ($resolved | map(select((.res.to // .res.ext // null) == null)) | length) as $unresolvedRefCount
+| ($resolved | map(select((.res.to // .res.ext // null) == null and (.res.bare | not))) | length) as $unresolvedRefCount
 
 # ---------------------------------------------------------------- bases (extends / implements)
 | ($facts | map(select(.t == "base" and (.n // "") != ""))) as $bases
@@ -597,7 +635,7 @@ def resolve_ref($r):
        else null end) as $res
     | if $res and $res.to != $from then
         {from: $from, to: $res.to,
-         relation: (if $b.r == "extends" and ($byId[$res.to].kind | IN("interface","trait","protocol")) and ($byId[$from].kind | IN("class","struct","record","object","impl"))
+         relation: (if $b.r == "extends" and ($byId[$res.to].kind | IN("interface","trait","protocol")) and ($byId[$from].kind | IN("class","struct","record","object","impl","contract"))
                     then "implements" else $b.r end),
          confidence: $res.conf, line: $b.l}
       else {from: $from, external_base: $b.n, relation: $b.r} end)) as $baseFacts

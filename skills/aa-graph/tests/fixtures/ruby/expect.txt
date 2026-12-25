@@ -53,4 +53,5 @@ edge instantiates lib/shop/money.rb::Money.plus lib/shop/money.rb::Money local
 edge extends lib/shop/cart.rb::Cart lib/shop/cart.rb::Base local
 edge implements lib/shop/cart.rb::Cart lib/shop/discountable.rb::Discountable import
 node lib/shop/money.rb::Money.cents field
-# KNOWN GAP: `private` on its own line (section form) is not seen; only `private def x` is.
+field lib/shop/money.rb::Money.round_half exported false   # below a bare `private`
+field lib/shop/money.rb::Money.plus exported true

@@ -5,7 +5,7 @@
 #   (actor is a class). Extensions are not nodes: their methods carry $RECV = the extended type, so
 #   graph.jq attaches them to it, and their conformances are bases of that type.
 # - Properties are fields inside types; at file level `let` is a constant and `var` a variable.
-#   Computed properties inside extensions are left out (they have no owner node here).
+#   Properties inside extensions attach to the extended type, like extension methods.
 # - `init` is a method named init. Constructor calls look like plain calls (`Money(cents: 1)`), and
 #   graph.jq turns calls to a type into `instantiates`.
 
@@ -102,6 +102,17 @@ rule:
   inside:
     any: [{ kind: class_body }, { kind: enum_class_body }]
     inside: { kind: class_declaration, has: { field: name, kind: type_identifier } }
+---
+# extension Cart { var description: String { .. } }  ->  field of Cart (attached through $RECV)
+id: aag-swift-extension-property
+language: Swift
+metadata: { aa: def, kind: field }
+rule:
+  kind: property_declaration
+  has: { field: name, has: { field: bound_identifier, pattern: $NAME } }
+  inside:
+    kind: class_body
+    inside: { kind: class_declaration, has: { field: name, kind: user_type, has: { kind: type_identifier, pattern: $RECV } } }
 ---
 id: aag-swift-constant
 language: Swift

@@ -57,7 +57,9 @@ edge extends src/Models/Cart.php::Cart src/Models/Cart.php::Entity local
 edge implements src/Models/Cart.php::Cart src/Models/Cart.php::Priced local
 edge implements src/Models/Cart.php::Cart src/Support/HasItems.php::HasItems import
 field src/Models/Cart.php::Cart externalBases ["Countable"]
-# KNOWN GAP: classes of the same namespace need no `use`; `new Money(0)` in Cart is `unique`
-# (Php is not in the same-directory `scoped` list of resolve_ref).
 edge instantiates src/Models/Cart.php::Cart.total src/Models/Money.php::Money scoped
-# KNOWN GAP: promoted constructor properties (`__construct(private Money $price)`) are not fields.
+# promoted constructor properties are fields of the class
+node src/Models/Line.php::Line.price field
+node src/Models/Line.php::Line.qty field
+field src/Models/Line.php::Line.price exported false
+field src/Models/Line.php::Line.qty exported true

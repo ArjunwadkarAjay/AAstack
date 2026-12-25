@@ -8,7 +8,8 @@ def signature:
   | .[0:400]
   | sub("\\s*\\{[\\s\\S]*$"; "")      # cut at the body
   | sub(":\\s*\\n[\\s\\S]*$"; "")      # python-style bodies
-  | sub("\\s*=>[\\s\\S]*$"; " =>")
+  # cut at an arrow body (JS, C#, PHP), except Solidity's `mapping(a => b) private x`
+  | (if test("^\\s*mapping\\s*\\(") then . else sub("\\s*=>[\\s\\S]*$"; " =>") end)
   | gsub("\\s+"; " ")
   | .[0:200];
 

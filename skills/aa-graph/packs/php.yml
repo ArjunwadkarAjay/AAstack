@@ -230,3 +230,10 @@ id: aag-php-doc
 language: Php
 metadata: { aa: doc, style: doc }
 rule: { kind: comment, regex: '^/\*\*' }
+---
+id: aag-php-promoted-property
+language: Php
+# `__construct(private Money $price)` declares a property of the class (form self: graph.jq attaches it
+# to the class, not to the constructor).
+metadata: { aa: def, kind: field, form: self }
+rule: { kind: property_promotion_parameter, has: { field: name, kind: variable_name, has: { kind: name, pattern: $NAME } } }

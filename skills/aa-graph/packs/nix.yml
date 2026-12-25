@@ -1,7 +1,6 @@
 # AAstack graph pack: Nix. Format and metadata: see typescript.yml.
 # let/attrset bindings -> variable (function when bound to a lambda); `import ./x.nix` and
 # callPackage ./x.nix -> imports; applications of a bound name -> calls.
-# Note: graph-build.sh does not scan Nix files yet (see the source filter after lang.tsv).
 id: aag-nix-function
 language: Nix
 metadata: { aa: def, kind: function }
@@ -35,6 +34,36 @@ rule:
         - { kind: variable_expression, regex: '^import$' }
         - { kind: select_expression, regex: '\.callPackage$' }
         - { kind: variable_expression, regex: '^callPackage$' }
+  not: { inside: { kind: binding, stopBy: end } }
+---
+# `lib = import ./lib.nix;` binds the import to a local name ($ALIAS), so `lib.mkName` resolves.
+id: aag-nix-import-bound
+language: Nix
+metadata: { aa: import, form: module }
+rule:
+  kind: path_expression
+  pattern: $SRC
+  inside:
+    field: argument
+    kind: apply_expression
+    has:
+      field: function
+      any:
+        - { kind: variable_expression, regex: '^import$' }
+        - { kind: select_expression, regex: '\.callPackage$' }
+        - { kind: variable_expression, regex: '^callPackage$' }
+    inside: { kind: binding, stopBy: end, has: { field: attrpath, pattern: $ALIAS } }
+---
+# lib.mkName x  ->  call of mkName on receiver lib
+id: aag-nix-member-call
+language: Nix
+metadata: { aa: ref, rel: calls }
+rule:
+  kind: select_expression
+  all:
+    - has: { field: expression, kind: variable_expression, pattern: $RECV }
+    - has: { field: attrpath, pattern: $NAME }
+  inside: { field: function, kind: apply_expression }
 ---
 id: aag-nix-call
 language: Nix

@@ -16,26 +16,26 @@ confidence filter) where precision matters.
 |---|---|---:|---|---:|
 | Bash | `packs/bash.yml` | 6 | 24 checks | 0 |
 | C | `packs/c.yml` | 17 | 35 checks | 0 |
-| C++ | `packs/cpp.yml` | 27 | 26 checks | 1 |
+| C++ | `packs/cpp.yml` | 28 | 27 checks | 0 |
 | C# | `packs/csharp.yml` | 27 | 56 checks | 0 |
-| CSS | `packs/css.yml` | 2 | no fixture | 0 |
-| Dart | `packs/dart.yml` | 26 | 55 checks | 1 |
-| Elixir | `packs/elixir.yml` | 8 | 33 checks | 1 |
+| CSS | `packs/css.yml` | 2 | 8 checks | 0 |
+| Dart | `packs/dart.yml` | 26 | 57 checks | 0 |
+| Elixir | `packs/elixir.yml` | 9 | 34 checks | 0 |
 | Go | `packs/go.yml` | 19 | 61 checks | 0 |
-| Haskell | `packs/haskell.yml` | 15 | 32 checks | 1 |
+| Haskell | `packs/haskell.yml` | 15 | 33 checks | 0 |
 | HCL (Terraform) | `packs/hcl.yml` | 7 | 21 checks | 0 |
 | HTML | `packs/html.yml` | 2 | 21 checks | 1 |
-| Java | `packs/java.yml` | 24 | 57 checks | 1 |
+| Java | `packs/java.yml` | 24 | 57 checks | 0 |
 | Kotlin | `packs/kotlin.yml` | 20 | 62 checks | 0 |
-| Lua | `packs/lua.yml` | 10 | 28 checks | 1 |
-| Nix | `packs/nix.yml` | 5 | no fixture | 0 |
-| PHP | `packs/php.yml` | 24 | 51 checks | 2 |
-| Python | `packs/python.yml` | 23 | 66 checks | 1 |
-| Ruby | `packs/ruby.yml` | 16 | 46 checks | 1 |
+| Lua | `packs/lua.yml` | 10 | 28 checks | 0 |
+| Nix | `packs/nix.yml` | 7 | 12 checks | 0 |
+| PHP | `packs/php.yml` | 25 | 55 checks | 0 |
+| Python | `packs/python.yml` | 23 | 66 checks | 0 |
+| Ruby | `packs/ruby.yml` | 17 | 48 checks | 0 |
 | Rust | `packs/rust.yml` | 31 | 56 checks | 0 |
-| Scala | `packs/scala.yml` | 21 | 57 checks | 2 |
-| Solidity | `packs/solidity.yml` | 23 | 38 checks | 2 |
-| Swift | `packs/swift.yml` | 21 | 51 checks | 1 |
+| Scala | `packs/scala.yml` | 22 | 59 checks | 0 |
+| Solidity | `packs/solidity.yml` | 23 | 39 checks | 0 |
+| Swift | `packs/swift.yml` | 22 | 52 checks | 0 |
 | TypeScript / TSX / JavaScript | `packs/typescript.yml` | 41 | 61 checks | 0 |
 
 Manifests read for packages and `depends_on` edges: package.json, composer.json, go.mod, Cargo.toml,
@@ -64,9 +64,7 @@ No known gaps in the fixture.
 Out-of-class definitions `T::m` become methods of T via $RECV; namespaces are not nodes
 (members of a namespace stay top-level in their file).
 
-**Known gaps**
-
-- access sections (private:) are not applied, so Circle.r_ reads as exported.
+No known gaps in the fixture.
 
 ### C#
 
@@ -82,7 +80,6 @@ No known gaps in the fixture.
 ### CSS
 
 @import targets are imports; custom properties declared in :root are constants.
-Note: graph-build.sh does not scan Css files yet (see the source filter after lang.tsv).
 
 No known gaps in the fixture.
 
@@ -94,18 +91,14 @@ methods of unnamed extensions carry $RECV = the extended type.
 are methods. `const` / `final` / `static final` declarations are constants, other fields fields.
 - Names starting with `_` are library-private (not exported). `this.x()` is a plain call.
 
-**Known gaps**
-
-- inherited members are not looked up, so `log(..)` in Cart (from the Logging mixin) and `price()` in the CartTotals extension (a member of Cart) are unresolved.
+No known gaps in the fixture.
 
 ### Elixir
 
 defmodule -> module (nested modules nest), def/defp/defmacro -> function (exported unless defp),
 module attributes -> constant, alias/import/require/use -> import by module name.
 
-**Known gaps**
-
-- defstruct fields are not nodes (keyword names carry a trailing colon).
+No known gaps in the fixture.
 
 ### Go
 
@@ -128,15 +121,12 @@ Haskell), type classes -> interface with their signatures as methods, instances 
 Functions are their equations (top-level signatures are not nodes, so the node spans the code);
 the equations of one function share a node (deduplicated by id).
 
-**Known gaps**
-
-- a function's node spans its first equation only; calls in later equations go to the file.
+No known gaps in the fixture.
 
 ### HCL (Terraform)
 
 resource/data blocks -> type named by their label (aws_s3_bucket "logs" -> logs); variable/output/module/locals entries -> defs;
 module sources are imports (local paths resolve; registry sources stay external).
-Note: graph-build.sh does not scan Hcl files yet (see the source filter after lang.tsv).
 
 No known gaps in the fixture.
 
@@ -162,9 +152,7 @@ dependency when the package matches its coordinates (pkg:maven purl).
 - Bases: `extends` superclass, `implements` interfaces, interface `extends` lists.
 - Javadoc `/** ... */` comments document the declaration that follows them.
 
-**Known gaps**
-
-- calls through a static import (round) are not resolved
+No known gaps in the fixture.
 
 ### Kotlin
 
@@ -187,15 +175,12 @@ No known gaps in the fixture.
 `function M.f` / `function M:f` are methods of the module table M. An empty `local M = {}` is not a
 variable node, so M becomes an implicit type that holds its functions.
 
-**Known gaps**
-
-- members of a required module table (util.trim, Cart.new) are not found through the import, because lookup_in_target searches only top-level names of the target file.
+No known gaps in the fixture.
 
 ### Nix
 
 let/attrset bindings -> variable (function when bound to a lambda); `import ./x.nix` and
 callPackage ./x.nix -> imports; applications of a bound name -> calls.
-Note: graph-build.sh does not scan Nix files yet (see the source filter after lang.tsv).
 
 No known gaps in the fixture.
 
@@ -207,25 +192,20 @@ directory of the namespace (form function). require / include are file imports (
 - Trait `use` inside a class body is an `implements` base. Constants come from `const` and define().
 - Constructor property promotion (`__construct(private Money $price)`) is not extracted.
 
-**Known gaps**
-
-- classes of the same namespace need no `use`; `new Money(0)` in Cart is `unique` (Php is not in the same-directory `scoped` list of resolve_ref).
-- promoted constructor properties (`__construct(private Money $price)`) are not fields.
+No known gaps in the fixture.
 
 ### Python
 
 - Classes: `class X(Enum)` is an enum (its members are constants), `class X(Protocol)` an interface.
 - Fields are class-level attributes (annotated or assigned, dataclass fields included). Attributes
-only assigned through `self.x = ...` inside methods are not recorded (they would nest in the method).
+assigned through `self.x = ...` inside methods are fields of the class too (aag-py-self-attribute).
 - Module-level assignments: UPPER_CASE names are constants, the others variables; `x = lambda ...`
 is a function; `type X = ...` and `X: TypeAlias = ...` are types.
 - Imports: `import a.b` (form module, local name a.b), `import a.b as c`, `from m import x [as y]`,
 `from m import *` (form module). Relative modules keep their dots in $SRC.
 - Docstrings are the first string statement of a class or function body (style docstring).
 
-**Known gaps**
-
-- calls to a nested function from its enclosing function are not resolved (generic resolve_ref)
+No known gaps in the fixture.
 
 ### Ruby
 
@@ -237,9 +217,7 @@ left out, so the classes inside them stay top-level names that requires can reso
 - attr_reader / attr_accessor fields use a transform (the symbol without its colon), which the
 graph builder does not read yet, so they produce nothing for now.
 
-**Known gaps**
-
-- `private` on its own line (section form) is not seen; only `private def x` is.
+No known gaps in the fixture.
 
 ### Rust
 
@@ -264,23 +242,18 @@ No known gaps in the fixture.
 `import a.b._` / `import a.b.*` (form wildcard).
 - `extends A with B` -> extends; graph.jq turns bases naming a trait into implements.
 - Calls: `f(x)`, `x.f(y)`; `new C(..)` instantiates; `C(..)` of a case class becomes an instantiation in graph.jq.
-Parameterless calls (`xs.size`) look like field reads and are not recorded.
+Parameterless calls: a bare `size` is kept only when it names a method of the enclosing class
+(form bare); `xs.size` on another object looks like a field read and is not recorded.
 - Scaladoc `/** ... */` documents the declaration that follows it.
 
-**Known gaps**
-
-- a class and its companion object share one node id; the object's private call is not resolved
-- parameterless calls (`size`, `xs.length`) read like field accesses and are not recorded
+No known gaps in the fixture.
 
 ### Solidity
 
 contract/interface/library are class-like; functions, modifiers and events are their members;
 state variables are fields (constants when `constant` or `immutable`).
 
-**Known gaps**
-
-- graph.jq turns extends->implements only for class/struct/record/object/impl, not contract.
-- `mapping(a => b) private x` reads as exported: the signature is cut at "=>".
+No known gaps in the fixture.
 
 ### Swift
 
@@ -288,13 +261,11 @@ state variables are fields (constants when `constant` or `immutable`).
 (actor is a class). Extensions are not nodes: their methods carry $RECV = the extended type, so
 graph.jq attaches them to it, and their conformances are bases of that type.
 - Properties are fields inside types; at file level `let` is a constant and `var` a variable.
-Computed properties inside extensions are left out (they have no owner node here).
+Properties inside extensions attach to the extended type, like extension methods.
 - `init` is a method named init. Constructor calls look like plain calls (`Money(cents: 1)`), and
 graph.jq turns calls to a type into `instantiates`.
 
-**Known gaps**
-
-- computed properties declared in extensions (Cart.description) are not extracted.
+No known gaps in the fixture.
 
 ### TypeScript / TSX / JavaScript
 

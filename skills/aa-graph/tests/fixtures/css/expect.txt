@@ -1,0 +1,11 @@
+# Css fixture (format: tests/lib/expect.jq)
+node styles/main.css                 file
+node styles/main.css::--brand        constant   # :root custom properties
+node styles/main.css::--gap          constant
+node styles/base.css::--text         constant
+nonode styles/main.css::card                    # selectors are not symbols
+
+# @import with a plain string, with url(), and a remote URL
+edge imports styles/main.css styles/base.css resolved
+edge imports styles/main.css styles/theme/dark.css resolved
+edge imports styles/main.css ext:url/fonts.example.org external

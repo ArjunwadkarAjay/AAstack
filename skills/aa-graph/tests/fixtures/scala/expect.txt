@@ -61,10 +61,10 @@ edge calls src/main/scala/com/shop/app/Main.scala::Main.main src/main/scala/com/
 edge calls src/main/scala/com/shop/app/Main.scala::Main.main src/main/scala/com/shop/cart/Model.scala::Base.name
 edge calls src/main/scala/com/shop/app/Main.scala::Main.main ext:maven/io.circe/circe-core_2.13 external
 edge calls src/main/scala/com/shop/app/Main.scala::Main.report src/main/scala/com/shop/cart/Cart.scala::Cart.subtotal
-# KNOWN GAP: a class and its companion object share one node id; the object's private call is not resolved
-# edge calls src/main/scala/com/shop/money/Money.scala::Money.of src/main/scala/com/shop/money/Money.scala::Money.round local
-# KNOWN GAP: parameterless calls (`size`, `xs.length`) read like field accesses and are not recorded
-# edge calls src/main/scala/com/shop/cart/Cart.scala::Cart.add src/main/scala/com/shop/cart/Cart.scala::Cart.size local
+# a class and its companion object share one node; each keeps its own span
+edge calls src/main/scala/com/shop/money/Money.scala::Money.of src/main/scala/com/shop/money/Money.scala::Money.round local
+# a parameterless call to a method of the class (`size`); `lines.length` is not recorded
+edge calls src/main/scala/com/shop/cart/Cart.scala::Cart.add src/main/scala/com/shop/cart/Cart.scala::Cart.size local
 
 # supertypes: traits become implements
 edge extends src/main/scala/com/shop/cart/Cart.scala::Cart src/main/scala/com/shop/cart/Model.scala::Base

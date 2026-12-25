@@ -81,3 +81,15 @@ id: aag-ex-moduledoc
 language: Elixir
 metadata: { aa: doc, style: docstring }
 rule: { kind: unary_operator, regex: '^@moduledoc\b', not: { regex: '^@moduledoc\s+false' } }
+---
+id: aag-ex-struct-field
+language: Elixir
+# `defstruct lines: [], owner: nil`: each key is a field of the enclosing module (the keyword's
+# trailing colon is removed by the transform).
+metadata: { aa: def, kind: field }
+rule:
+  kind: keyword
+  pattern: $KEY
+  inside: { kind: pair, field: key, inside: { kind: keywords, inside: { kind: arguments, inside: { kind: call, has: { field: target, regex: "^defstruct$" } } } } }
+transform:
+  NAME: { replace: { source: $KEY, replace: ":\\s*$", by: "" } }

@@ -25,7 +25,5 @@ edge calls app/cart.lua::Cart.dump app/cart.lua::encode local
 edge calls app/cart.lua::encode ext:luarocks/cjson external
 edge calls bin/main.lua bin/main.lua::run local
 edge calls bin/main.lua::run app/cart.lua::Cart.add unique
-# KNOWN GAP: members of a required module table (util.trim, Cart.new) are not found through the
-# import, because lookup_in_target searches only top-level names of the target file.
 edge calls app/cart.lua::Cart.add app/util.lua::M.trim import
 edge calls app/cart.lua::Cart.add app/cart.lua::Cart.size local

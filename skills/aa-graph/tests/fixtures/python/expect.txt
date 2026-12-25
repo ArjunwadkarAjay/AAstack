@@ -71,7 +71,6 @@ edge calls shop/pricing.py::fetch_rates ext:pypi/requests external
 edge calls app/cli.py::QuoteCommand.run shop/pricing.py::demo import
 edge calls app/cli.py::QuoteCommand.run shop/money.py::format_cents import
 edge instantiates app/cli.py::main app/cli.py::QuoteCommand local
-# KNOWN GAP: calls to a nested function from its enclosing function are not resolved (generic resolve_ref)
 edge calls app/cli.py::main app/cli.py::main.banner
 
 # inheritance

@@ -1,0 +1,17 @@
+# Nix fixture (format: tests/lib/expect.jq)
+node default.nix                     file
+node lib.nix::mkName                 function
+node lib.nix::shout                  function
+node default.nix::lib                variable
+node default.nix::callPackage        function
+node pkgs/greeter/default.nix::greet function
+
+# imports: `import ./x.nix`, and `callPackage ./dir` falls back to dir/default.nix
+edge imports default.nix lib.nix resolved
+edge imports default.nix pkgs/greeter/default.nix resolved
+
+# calls: through the bound import (lib.mkName), and of a let-bound function
+edge calls default.nix::name lib.nix::mkName import
+edge calls default.nix::banner lib.nix::shout import
+edge calls default.nix::greeter default.nix::callPackage local
+noedge calls default.nix::name default.nix::lib

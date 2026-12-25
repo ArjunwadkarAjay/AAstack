@@ -31,4 +31,4 @@ edge calls app/Main.hs::main src/Shop/Cart.hs::add import
 edge calls app/Main.hs::main src/Shop/Cart.hs::checkout import
 nonode ext:hackage/executable
 nonode ext:hackage/shop
-# KNOWN GAP: a function's node spans its first equation only; calls in later equations go to the file.
+edge calls src/Shop/Cart.hs::size src/Shop/Cart.hs::lines' local   # call in a later equation

@@ -58,4 +58,4 @@ edge implements Sources/ShopCore/Cart.swift::Cart Sources/ShopCore/Money.swift::
 field Sources/ShopCore/Cart.swift::Cart externalBases ["CustomStringConvertible"]
 edge instantiates Sources/ShopApp/main.swift::checkout Sources/ShopCore/Cart.swift::Cart import
 edge calls Sources/ShopCore/Cart.swift::Cart.upload Sources/ShopCore/Cart.swift::Cart.touch local
-# KNOWN GAP: computed properties declared in extensions (Cart.description) are not extracted.
+node Sources/ShopCore/Cart.swift::Cart.description field   # computed property in an extension

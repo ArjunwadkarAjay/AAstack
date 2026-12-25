@@ -23,5 +23,11 @@ module Shop
     private def clamp(value)
       value.negative? ? 0 : value
     end
+
+    private
+
+    def round_half(value)
+      (value * 2).round / 2
+    end
   end
 end

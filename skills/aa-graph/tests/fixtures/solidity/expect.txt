@@ -29,7 +29,7 @@ edge imports contracts/Token.sol contracts/Vault.sol resolved
 edge imports contracts/Token.sol ext:npm/@openzeppelin/contracts external
 field ext:npm/@openzeppelin/contracts purl "pkg:npm/%40openzeppelin/contracts"
 edge depends_on . ext:npm/@openzeppelin/contracts manifest
-edge extends contracts/Token.sol::Token contracts/interfaces/IToken.sol::IToken
+edge implements contracts/Token.sol::Token contracts/interfaces/IToken.sol::IToken
 field contracts/Token.sol::Token externalBases ["Ownable"]
 edge instantiates contracts/Token.sol::Token contracts/Vault.sol::Vault import   # new Vault() in the constructor
 edge calls contracts/Token.sol::Token.transfer contracts/Token.sol::Token._debit local
@@ -37,5 +37,5 @@ edge calls contracts/Token.sol::Token.transfer contracts/Token.sol::Token.positi
 edge calls contracts/Token.sol::Token.transfer contracts/Token.sol::Token.Moved local
 edge calls contracts/Token.sol::Token.transfer contracts/lib/SafeMath.sol::SafeMath.add import
 edge calls contracts/Token.sol::Token.transfer contracts/Vault.sol::Vault.store unique
-# KNOWN GAP: graph.jq turns extends->implements only for class/struct/record/object/impl, not contract.
-# KNOWN GAP: `mapping(a => b) private x` reads as exported: the signature is cut at "=>".
+# a contract inheriting an interface implements it; a private mapping is not exported
+field contracts/Token.sol::Token.balances exported false

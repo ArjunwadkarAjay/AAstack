@@ -182,3 +182,9 @@ metadata: { aa: doc, style: line }
 rule:
   kind: comment
   not: { regex: '^#(!|\s*(frozen_string_literal|encoding|rubocop:|-\*-))' }
+---
+id: aag-rb-access
+language: Ruby
+# `private` / `protected` / `public` on its own line: the methods below it in the class body.
+metadata: { aa: access }
+rule: { kind: identifier, regex: "^(private|protected|public)$", pattern: $NAME, inside: { kind: body_statement, inside: { kind: class } } }

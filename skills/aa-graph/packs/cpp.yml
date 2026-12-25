@@ -243,3 +243,9 @@ id: aag-cpp-doc-line
 language: Cpp
 metadata: { aa: doc, style: line }
 rule: { kind: comment, regex: '^//[/!]' }
+---
+id: aag-cpp-access
+language: Cpp
+# `public:` / `private:` / `protected:` sections inside a class or struct (graph.jq applies the last one above a member).
+metadata: { aa: access }
+rule: { kind: access_specifier, pattern: $NAME }

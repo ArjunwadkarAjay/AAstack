@@ -1,0 +1,10 @@
+@import "./base.css";
+@import url("theme/dark.css");
+@import url("https://fonts.example.org/inter.css");
+
+:root {
+  --brand: #0a6;
+  --gap: 8px;
+}
+
+.card { color: var(--brand); }

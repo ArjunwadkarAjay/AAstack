@@ -10,7 +10,8 @@
 #   `import a.b._` / `import a.b.*` (form wildcard).
 # - `extends A with B` -> extends; graph.jq turns bases naming a trait into implements.
 # - Calls: `f(x)`, `x.f(y)`; `new C(..)` instantiates; `C(..)` of a case class becomes an instantiation in graph.jq.
-#   Parameterless calls (`xs.size`) look like field reads and are not recorded.
+#   Parameterless calls: a bare `size` is kept only when it names a method of the enclosing class
+#   (form bare); `xs.size` on another object looks like a field read and is not recorded.
 # - Scaladoc `/** ... */` documents the declaration that follows it.
 
 # ------------------------------------------------------------------ definitions
@@ -177,3 +178,19 @@ id: aag-scala-doc
 language: Scala
 metadata: { aa: doc, style: doc }
 rule: { kind: block_comment, regex: '^/\*\*' }
+---
+id: aag-scala-bare-call
+language: Scala
+# `size` without parentheses inside a method body (form bare: graph.jq keeps it only when it names a
+# method of the enclosing class, so locals, parameters and fields are dropped).
+metadata: { aa: ref, rel: calls, form: bare }
+rule:
+  kind: identifier
+  pattern: $NAME
+  inside: { kind: block, stopBy: end, inside: { kind: function_definition, stopBy: end } }
+  not:
+    any:
+      - inside: { kind: call_expression, field: function }
+      - inside: { kind: field_expression }
+      - inside: { kind: val_definition, field: pattern }
+      - inside: { kind: var_definition, field: pattern }

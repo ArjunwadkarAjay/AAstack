@@ -59,7 +59,6 @@ edge instantiates src/main/java/com/shop/app/Main.java::Main.main src/main/java/
 edge calls src/main/java/com/shop/app/Main.java::Main.main src/main/java/com/shop/app/PriceFormatter.java::PriceFormatter.format
 edge calls src/main/java/com/shop/app/Main.java::Main.main src/main/java/com/shop/cart/Cart.java::Cart.subtotal
 edge instantiates src/main/java/com/shop/app/Main.java::Main.main ext:maven/com.fasterxml.jackson.core/jackson-databind external
-# KNOWN GAP: calls through a static import (round) are not resolved
 edge calls src/main/java/com/shop/cart/Cart.java::Cart.subtotal src/main/java/com/shop/money/Money.java::Money.round import
 edge instantiates src/main/java/com/shop/money/Money.java::Money.of src/main/java/com/shop/money/Money.java::Money local
 

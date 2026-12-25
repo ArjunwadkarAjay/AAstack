@@ -25,3 +25,11 @@ add l (Cart m) = Cart (M.insert (sku l) l m)
 
 checkout :: Cart -> Cents
 checkout c = withTax (total c)
+
+-- | Cart size, by pattern: the call in the second equation belongs to the function too.
+size :: Cart -> Int
+size (Cart m) | M.null m = 0
+size c = length (lines' c)
+
+lines' :: Cart -> [Line]
+lines' (Cart m) = M.elems m

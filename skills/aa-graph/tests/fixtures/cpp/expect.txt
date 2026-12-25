@@ -25,4 +25,4 @@ edge calls src/circle.cpp::Circle.area src/circle.cpp::square local
 edge instantiates src/main.cpp::main src/circle.hpp::Circle import
 edge calls src/main.cpp::main src/circle.cpp::Circle.perimeter unique
 edge calls src/main.cpp::main src/circle.cpp::Circle.area ambiguous
-# KNOWN GAP: access sections (private:) are not applied, so Circle.r_ reads as exported.
+field src/circle.hpp::Circle.r_ exported false    # under private:

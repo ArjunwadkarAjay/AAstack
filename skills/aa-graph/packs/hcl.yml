@@ -1,7 +1,6 @@
 # AAstack graph pack: Hcl (Terraform). Format and metadata: see typescript.yml.
 # resource/data blocks -> type named by their label (aws_s3_bucket "logs" -> logs); variable/output/module/locals entries -> defs;
 # module sources are imports (local paths resolve; registry sources stay external).
-# Note: graph-build.sh does not scan Hcl files yet (see the source filter after lang.tsv).
 id: aag-hcl-resource
 language: Hcl
 metadata: { aa: def, kind: type }

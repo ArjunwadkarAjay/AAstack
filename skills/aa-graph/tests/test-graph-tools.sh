@@ -142,6 +142,63 @@ printf '{"format": "something-else"}\n' > "$tmp/notgraph.json"
 expect "not a graph" 2 "not an aastack.graph/v1 document" -- c --graph "$tmp/notgraph.json"
 expect "missing graph" 2 "no graph at" -- c --graph "$tmp/none.json"
 
+# ------------------------------------------------------------------ graph-query: outline
+TS="$HERE/fixtures/typescript"
+o() { bash "$S/graph-query.sh" --root "$TS" "$@"; }
+expect "outline: imports with lines and targets" 0 "1     import { Cents, roundCents } from './money';  -> src/lib/money.ts" "npm/zod" -- o outline src/lib/cart.ts
+expect "outline: symbols nested with line ranges and signatures" 0 "6-11  class Cart extends Base implements Iterable<Line>" "  8       method add(sku: string, price: Cents, qty = 1)" "sed -n 'A,Bp' src/lib/cart.ts" -- o outline src/lib/cart.ts
+expect "outline --depth 1 keeps the top level only" 0 "class Cart extends Base" "!method add" -- o outline src/lib/cart.ts --depth 1
+expect "outline --kind method" 0 "method add" "!class Cart" -- o outline src/lib/cart.ts --kind method
+expect "outline --limit says what is left out" 0 "+10 more symbol(s)" -- o outline src/lib/cart.ts --limit 2
+expect_json "outline --json" '.imports | length == 2 and (.[0].to == ["src/lib/money.ts"])' -- o --json outline src/lib/cart.ts
+expect "outline of a missing file" 1 "no such file" -- o outline src/nope.ts
+mkdir -p "$tmp/py/pkg"
+printf 'from os import (\n    path,\n    sep,\n)\nimport json\n\nclass Store:\n    def __init__(self):\n        self.items = []\n\n    def add(self, x):\n        return json.dumps(x)\n' > "$tmp/py/pkg/app.py"
+expect "outline: a multi-line import is one statement from its first line" 0 "1-3    from os import (  {path, sep}" "5      import json" "  8-9      def __init__(self)" "  9        field self.items = []" -- \
+  bash "$S/graph-query.sh" --root "$tmp/py" outline pkg/app.py
+# outline scans the file afresh: a symbol added after the last build is listed
+cp -R "$TS" "$tmp/fresh"; printf 'export function added() { return 1; }\n' >> "$tmp/fresh/src/lib/money.ts"
+expect "outline sees edits made after the graph was built" 0 "function added()" -- bash "$S/graph-query.sh" --root "$tmp/fresh" outline src/lib/money.ts
+
+# ------------------------------------------------------------------ graph-query: overview
+expect "overview of a directory: contents, relations between its files, users" 0 "dir src/lib" "file src/lib/cart.ts  12 lines, 12 symbols" \
+  "src/lib/pricing.ts -calls-> src/lib/cart.ts  x2" "external: npm/zod" "used by:" "src/ui  calls,imports" -- q overview src/lib
+expect "overview of a class: members, relations inside, dependencies" 0 "class src/lib/cart.ts::Cart  src/lib/cart.ts:6-11" "method add:8" \
+  "Cart.add (src/lib/cart.ts) -calls-> Cart.size (src/lib/cart.ts)" "Base (src/lib/cart.ts)  extends  x1" "quote (src/lib/pricing.ts)  calls" -- q overview src/lib/cart.ts::Cart
+expect "overview of a file" 0 "file src/lib/cart.ts" "Cart (src/lib/cart.ts) -extends-> Base (src/lib/cart.ts)" "src/lib/money.ts  calls,imports  x3" -- q overview src/lib/cart.ts
+expect_json "overview --json" '.inside | length > 0 and (.[0] | has("from") and has("to") and has("n"))' -- q --json overview src/lib
+expect "overview of an unknown name" 1 "" -- q overview zzzz
+
+# ------------------------------------------------------------------ graph-query: changes and view --changed
+G_ID=(-c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false)
+cp -R "$TS" "$tmp/chg"; rm -rf "$tmp/chg/.aastack"
+(cd "$tmp/chg" && git init -q && git "${G_ID[@]}" add -A && git "${G_ID[@]}" commit -qm base)
+ch() { bash "$S/graph-query.sh" --root "$tmp/chg" "$@"; }
+expect "changes with a clean tree" 0 "0 file(s)" "no changes" -- ch changes
+awk '{ if (NR == 6) sub(/Math.round\(x\)/, "Math.round(0 + x)"); print }' "$tmp/chg/src/lib/money.ts" > "$tmp/m.ts" && mv "$tmp/m.ts" "$tmp/chg/src/lib/money.ts"
+printf 'export const NEW = 1;\n' > "$tmp/chg/src/lib/extra.ts"
+expect "changes: the changed function, a new file, the impact and its files" 0 "src/lib/money.ts:6  roundCents" "src/lib/extra.ts  [new file]  NEW" \
+  "impact (depth 3)" "src/lib/pricing.ts" "src/ui/Summary.tsx" "!.aastack" -- ch changes
+expect_json "changes --json seeds" '.seeds | index("src/lib/money.ts::roundCents") != null' -- ch --json changes
+(cd "$tmp/chg" && git "${G_ID[@]}" add -A && git "${G_ID[@]}" commit -qm two)
+expect "changes against an older commit" 0 "src/lib/money.ts:6  roundCents" -- ch changes HEAD~1
+expect "changes against a bad ref" 1 "not a commit" -- ch changes nope
+printf '\nexport const touched = 2;\n' >> "$tmp/chg/src/lib/cart.ts"
+expect "changes rebuilds a graph older than the changed files" 0 "rebuilding" "src/lib/cart.ts:13-14" "touched" -- ch changes
+expect "view --changed draws the changed symbols" 0 "flowchart LR" "touched :14" "classDef seed" -- ch view --changed
+
+# ------------------------------------------------------------------ graph-query: view
+expect "view as Mermaid: grouped by file, seeds marked, guessed edges dashed" 0 "flowchart LR" 'subgraph g0["src/lib/cart.ts"]' 'n0["Cart :6"]' \
+  "-->|extends|" "-.->|calls?|" "class n0 seed" -- q view Cart
+expect "view --format text" 0 "* src/lib/cart.ts::Cart  class  src/lib/cart.ts:6-11" "Cart -extends-> Base" -- q view Cart --format text
+expect "view --level file merges relations per pair" 0 '["cart.ts"]' "|calls,imports x3|" -- q view src/lib --level file
+expect "view of a directory at symbol level shows its symbols" 0 "roundCents :6" "quote :6" -- q view src/lib
+expect "view --limit says what is hidden" 0 "more node(s) not shown" -- q view Cart --limit 2
+expect "view --direction out" 0 "Base :4" "!demo :11" -- q view Cart --direction out
+expect_json "view --json" '(.nodes | length) <= 30 and (.edges | all(has("from") and has("to") and has("relation")))' -- q --json view quote --depth 2
+expect "view needs names" 1 "usage" -- q view
+expect "view of an ambiguous name" 2 "" -- q view size
+
 # ------------------------------------------------------------------ graph-serve
 if command -v curl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
   mkdir -p "$tmp/site/.aastack/out" "$tmp/site/docs/proposals" "$tmp/viewer"

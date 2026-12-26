@@ -3,8 +3,8 @@
 # (rules = sg-init --all, graph = graph-build, docs = docs-init; "-" = none), description.
 # Prompt text for each condition lives in <name>.md next to this file.
 baseline	-	no	-	Vanilla agent: no plugin, no setup, no extra instructions.
-aastack	aa-structure,aa-docs,aa-graph,aa-propose,aa-vapt	yes	rules,graph	Full AAstack: every skill, the edit hook, the rule library installed, the code graph prebuilt.
-aastack-graph	aa-graph	no	graph	Ablation: code graph and graph queries only.
+aastack	aa-structure,aa-docs,aa-graph,aa-explain,aa-propose,aa-vapt	yes	rules,graph	Full AAstack: every skill, the edit hook, the rule library installed, the code graph prebuilt.
+aastack-graph	aa-graph,aa-explain	no	graph	Ablation: code graph and graph queries only (aa-explain is the graph's explain workflow).
 aastack-rules	aa-structure	yes	rules	Ablation: structural rules and the edit hook only.
 aastack-docs	aa-docs,aa-graph	no	graph,docs	Ablation: intent docs (docs-init) plus the graph that docs-check uses for citations.
 aastack-propose	aa-propose,aa-graph	no	graph	Ablation: proposal-first workflow (LLD + PDL, then propose-check conformance).

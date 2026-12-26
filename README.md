@@ -2,7 +2,7 @@
 
 Coding-based AI methodologies for modern software development (Software X.0).
 
-AAstack is a set of five skills for coding agents (Claude Code first; the scripts work from any shell).
+AAstack is a set of six skills for coding agents (Claude Code first; the scripts work from any shell).
 Each skill gives the agent a tool it can run and check, not only advice. Every design choice was checked
 against published research; the verdicts and sources are in [RESEARCH.md](RESEARCH.md).
 
@@ -11,6 +11,7 @@ against published research; the verdicts and sources are in [RESEARCH.md](RESEAR
 | [aa-structure](skills/aa-structure/SKILL.md) | Structural search, and coding standards written in plain words turned into tested ast-grep rules: repo-wide lint and architecture unit tests, an edit hook, a baseline for old findings, CI output. 82 rules in 7 packs. | `aastack sg …` |
 | [aa-docs](skills/aa-docs/SKILL.md) | Two levels of docs. Level 1: doc comments on exported symbols, in all 27 languages. Level 2: `docs/` with `terms.md` (domains and terms), C4 levels 1 and 2, tech stack, architecture, EARS requirements and Cockburn use cases per domain, with code citations, and a requirement-to-test matrix. All of it is checked for drift. | `aastack docs …` |
 | [aa-graph](skills/aa-graph/SKILL.md) | A code graph built with ast-grep, bash and jq: packages, directories, files, classes, methods, functions, variables, constants, imports, calls, inheritance, and external packages as PURLs. Also queries ("who calls X", "what breaks if X changes"), architecture checks (cycles, layers, coupling), graph diffs, and a static HTML viewer with no dependencies. | `aastack graph …` |
+| [aa-explain](skills/aa-explain/SKILL.md) | Answers "how does this work?" and "what did my change touch?" from a slice of the code graph: only the relevant nodes and edges, drawn as Mermaid, with `file:line` pointers. Also file outlines (imports, symbols, exact lines, signatures) so an agent reads only the lines it needs. | `aastack graph query view\|outline\|overview\|changes` |
 | [aa-propose](skills/aa-propose/SKILL.md) | Change proposals written as design rather than code diffs: intent, plan, signatures, contracts and PDL pseudocode, against graph ids. They are validated, reviewed in the viewer, checked for impact, and checked for conformance after the change is implemented. CodeAtlas proposals can be imported. | `aastack propose …` |
 | [aa-vapt](skills/aa-vapt/SKILL.md) | Vulnerable dependencies: a Trivy CycloneDX SBOM, PURLs, OSV advisories, upstream release notes between versions, reachability in your own code, and an exact fix plan (target version, manifest and lockfile lines, commands, tests). Also VEX records and a guard against made-up or typosquatted packages. | `aastack vapt …` |
 

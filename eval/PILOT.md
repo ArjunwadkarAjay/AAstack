@@ -47,7 +47,7 @@ a prebuilt code graph) change the share of issues resolved, and what does it cos
 | Agent | Claude Code (`claude -p`), same version in both arms | same |
 | Model | `claude-sonnet-5-6` | same |
 | Caps per attempt | `--max-turns 100`, `--budget-usd 3`, 45 min timeout | same |
-| Setup | clean clone at `base_commit` | clean clone + every rule pack (`sg-init --all`) + the prebuilt code graph + the plugin with all five skills and the edit hook (`--plugin-dir`) |
+| Setup | clean clone at `base_commit` | clean clone + every rule pack (`sg-init --all`) + the prebuilt code graph + the plugin with all six skills and the edit hook (`--plugin-dir`) |
 | Instructions | `conditions/baseline.md` | `conditions/aastack.md` |
 | Seeds | 1, 2 | 1, 2 |
 

@@ -41,10 +41,15 @@ Every edge says how it was resolved (its `confidence`). Read that before you act
 aastack graph build                          # (re)build .aastack/out/graph.json; --help for options
 aastack graph query find quote               # where is it? ranked: exact name, prefix, substring, path
 aastack graph query context quote            # compact summary for a prompt (--budget 40 lines)
+aastack graph query outline src/lib/cart.ts  # skeleton of a file: imports, symbols, exact lines, signatures
+aastack graph query overview src/lib         # what a dir/file/class holds, relations inside, deps in and out
 aastack graph query node src/lib/cart.ts::Cart   # every field, children, edges by relation
 aastack graph query callers roundCents --depth 2  # who calls / instantiates / renders it (tree)
 aastack graph query callees quote            # what it calls
 aastack graph query impact roundCents        # what a change can break: symbols, files, tests (depth 3)
+aastack graph query changes                  # the same for your git diff (vs HEAD; `changes main` for a branch)
+aastack graph query view Cart quote          # a slice of the graph as Mermaid (--format text, --level file)
+aastack graph query view --changed           # the changed symbols and their neighbours as Mermaid
 aastack graph query deps src/lib/cart.ts     # imports in and out, external modules, declared dependencies
 aastack graph query path Summary roundCents  # shortest dependency path between two nodes
 aastack graph query stats                    # size, edge confidence, top fan-in / fan-out
@@ -62,16 +67,21 @@ aastack graph serve                          # http://127.0.0.1:8765/...index.ht
 - Exit status: 0 ok, 1 not found / no path / error, 2 ambiguous name.
 - Run any script with `--help` for every option. The scripts are `skills/aa-graph/scripts/graph-<verb>.sh`.
 
+To explain code or a change to someone with a diagram, follow the aa-explain skill: it uses `view`,
+`overview`, `outline` and `changes`.
+
 ## Localize, change, check
 
 1. `find` the names in the issue: identifiers, error messages and type names. Use `--kind class`
    or `--kind function` and `--lang` to cut the list.
 2. `context <best hit>` for its signature, location, members, callers and callees in a few lines. `node` gives
-   the full record.
+   the full record. `overview <dir|file>` shows what a module holds and how its parts relate.
+   `outline <file>` lists a file's imports and symbols with exact line ranges: read those ranges,
+   not the whole file.
 3. Walk outward with `callers` / `callees`, and `deps` for a file. `path A B` explains how two places connect.
 4. Read the code at the printed `file:line` locations. Confirm guessed edges (see below) before relying on them.
 5. Before editing, run `impact <symbol>`. Every listed file is a place the change can reach. The `[test]` files
-   are the tests to run.
+   are the tests to run. After editing, `changes` does the same from your git diff.
 6. After editing, rebuild, run `aastack graph check`, and use `aastack graph diff` to see which symbols and
    relations your change added, removed or modified.
 

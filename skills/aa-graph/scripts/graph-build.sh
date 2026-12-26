@@ -6,6 +6,8 @@
 #   --std            keep standard-library modules (node:fs, os, fmt, ...) as nodes
 #   --langs LIST     only these ast-grep languages, comma separated (default: all found)
 #   --keep-facts     also write facts.jsonl next to the output (debugging rules)
+#   --only PATH      scan only this file (repeatable; repo-relative). Every file is still listed, so
+#                    imports resolve; calls into unscanned files do not (graph-query outline uses it)
 #   --quiet          no progress output
 #   AASTACK_GRAPH_MAX_LINE=N  files with a line longer than N characters (minified bundles, generated
 #                    data) are listed as files but not scanned (default 20000)
@@ -23,15 +25,16 @@ SKILL=$(cd -P "$HERE/.." && pwd)
 # shellcheck source=../../../lib/common.sh
 . "$HERE/../../../lib/common.sh"
 
-root=""; out=""; std=false; langs=""; keep=false; quiet=false
+root=""; out=""; std=false; langs=""; keep=false; quiet=false; only=()
 while (($#)); do
   case "$1" in
     --out) out="$2"; shift 2 ;;
     --std) std=true; shift ;;
     --langs) langs="$2"; shift 2 ;;
     --keep-facts) keep=true; shift ;;
+    --only) [[ -n "${2:-}" ]] || aa_die "--only needs a path"; only+=("${2#./}"); shift 2 ;;
     --quiet) quiet=true; shift ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help) awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"; exit 0 ;;
     -*) aa_die "unknown option: $1" ;;
     *) root="$1"; shift ;;
   esac
@@ -87,6 +90,10 @@ if [[ -n "$langs" ]]; then
   awk -F'\t' -v keep=",$langs," 'index(keep, "," $1 ",") > 0' "$tmp/lang.tsv" > "$tmp/src.tsv"
 else
   awk -F'\t' '$1 != "" && $1 != "Json" && $1 != "Yaml"' "$tmp/lang.tsv" > "$tmp/src.tsv"
+fi
+if ((${#only[@]} > 0)); then
+  printf '%s\n' "${only[@]}" > "$tmp/only.txt"
+  awk -F'\t' 'NR == FNR { keep[$0] = 1; next } keep[$2]' "$tmp/only.txt" "$tmp/src.tsv" > "$tmp/src.keep" && mv "$tmp/src.keep" "$tmp/src.tsv"
 fi
 cut -f2 "$tmp/src.tsv" | grep -v '^$' > "$tmp/src.txt" || true
 nsrc=$(wc -l < "$tmp/src.txt" | tr -d ' ')
